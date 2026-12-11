@@ -133,4 +133,11 @@ test('input-only Challenge climb crosses 1,990 m without consuming or refilling 
  }
  assert(peak>=20000);assert(G.running);assert.equal(g.Journey.lives,3);assert(L.blocks.length<85);
 });
+test('production records hide the Practice tab unless the browser holds older Practice records',()=>{
+ const hidden=()=>document.getElementById('records-practice').classList.contains('hidden');
+ let g=load({production:true});g.Journey.openRecords();assert(hidden());
+ const local=new Map();g=load({production:true,local});g.Profile.records=[{id:'old',mode:'practice',name:'Old',height:40,score:0,time:9,portals:0}];g.Profile.save();
+ g=load({production:true,local});g.Journey.openRecords();assert(!hidden());
+ g=load();g.Journey.openRecords();assert(!hidden());
+});
 console.log(`${passed} challenge checks passed`);
