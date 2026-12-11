@@ -63,7 +63,8 @@ passing.
 
 ### 3. Minimum polish
 
-- [ ] Sound volume and reduced-motion settings (shake, glow).
+- [x] Sound volume and reduced-motion settings (Controls dialog). Reduced motion
+  follows the system setting until chosen; it removes particles and UI transitions.
 - [ ] Profile frame times on a low-end phone; fix hitches (per-second save
   writes, `shadowBlur`, per-sound buffer allocation are the suspects).
 
