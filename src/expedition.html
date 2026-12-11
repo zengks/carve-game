@@ -3143,8 +3143,10 @@
         startReturn(receipt) {
           Input.clear();this.acc=0;this.paused=true;show('paused',false);
           if(!this.windowFocused||document.hidden){show('paused',true);return;}
-          this.returning={elapsed:0,duration:receipt.duration||1,camp:receipt.camp,origin:receipt.origin,target:{x:Cam.x,y:Cam.y}};
-          Cam.x=receipt.origin.x;Cam.y=receipt.origin.y;
+          // Reduced motion keeps the return notice but holds the camera on the destination instead of gliding.
+          const origin=this.reducedMotion?{x:Cam.x,y:Cam.y}:receipt.origin;
+          this.returning={elapsed:0,duration:receipt.duration||1,camp:receipt.camp,origin,target:{x:Cam.x,y:Cam.y}};
+          Cam.x=origin.x;Cam.y=origin.y;
           document.getElementById('return-label').textContent=receipt.kind==='recovery'?'CHECKPOINT RECOVERY':receipt.kind==='camp'?'STOPPING AT CAMP':receipt.kind==='hook'?'SKYHOOK TRANSFER':'RETURNING TO THE CLIMB';
           document.getElementById('return-title').textContent=receipt.to+' m · safe ledge';
           document.getElementById('return-copy').textContent=receipt.kind==='recovery'?(Journey.mode==='challenge'?'Returning to your checkpoint after losing one life. '+Journey.lives+' of 3 lives remain. ':'Returning to your checkpoint. Testing Practice has unlimited recovery. ')+'Your height record is kept.':receipt.kind==='camp'?'Taking a safe rest at the nearby beacon. Read your contract choices before continuing.':receipt.kind==='boss'?'Back at the exact ledge where you entered. Your Expedition height, skill charges and camp contract are unchanged. Fresh input controls the next jump.':receipt.kind==='hook'?'Your hook carries you to a safe anchor. Fresh input controls the next catch.':receipt.success?'Your rift shortcut carries you to this ledge. Fresh input will control the next jump.':'Returning to the checkpoint route after the rift setback. Your best height is kept. Fresh input controls the next jump.';
@@ -3582,7 +3584,7 @@
           volume.oninput = () => { Sfx.setVolume(Number(volume.value) / 100); keep(VOLUME_KEY, volume.value); };
           const motion = document.getElementById("controls-motion");
           this.setReducedMotion = (on, persist = true) => {
-            Particles.off = on; if (on) for (const p of Particles.pool) p.a = false;
+            this.reducedMotion = on; Particles.off = on; if (on) for (const p of Particles.pool) p.a = false;
             motion.setAttribute("aria-pressed", String(on)); document.body.classList.toggle("reduce-motion", on);
             if (persist) keep(MOTION_KEY, String(on));
           };

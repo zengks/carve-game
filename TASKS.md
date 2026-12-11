@@ -64,7 +64,9 @@ passing.
 ### 3. Minimum polish
 
 - [x] Sound volume and reduced-motion settings (Controls dialog). Reduced motion
-  follows the system setting until chosen; it removes particles and UI transitions.
+  follows the system setting until chosen; it removes particles and UI transitions
+  and holds the camera during camp, Skyhook and recovery returns. Native matches,
+  except it defaults to off (Godot cannot read the OS setting on mobile).
 - [ ] Profile frame times on a real low-end phone. Measured 2026-12-11: a run
   save is 895 bytes and 0.01 ms, a sim step 0.006 ms, and per-frame script time
   about 0.4 ms on desktop; the canvas is capped at 2x pixel ratio. No CPU hot
@@ -73,10 +75,11 @@ passing.
 
 ### 4. Native parity and release (`carve-mobile`)
 
-- [ ] Avatars, audio and named regions.
+- [x] Avatars, audio and named regions (carve-mobile main, 2026-12-11).
 - [ ] Fix the iOS Release soak watchdog failure.
 - [ ] Physical phone and tablet qualification.
-- [ ] Release app identity (bundle/application IDs, app name, start scene).
+- [x] Release app identity: `com.zengks.carve` "CARVE" 1.0.0 (1), Expedition only;
+  Android release has no INTERNET permission.
 - [ ] Apple Developer Program and Google Play Console accounts.
 - [ ] Store listings: name, description, screenshots, icon, age rating.
 
@@ -96,7 +99,8 @@ passing.
   more milestone encounters (e.g. 600 m, 900 m), long-term goals (cosmetic
   unlocks, achievements, daily seeded climb), music from the preview auditions.
 - Accounts and cloud sync: a whole-save sync contract agreed by both platforms,
-  then the parked account stack.
+  then the parked account stack. Decide where the chosen climber lives: web keeps
+  it in Profile; native keeps it with device settings (`user://settings-v1.json`).
 - Monetization: one model from `docs/expedition.md`, after retention data.
   Native digital goods must use App Store and Google Play billing with restore.
 - Settings: colourblind palette, key remapping, graphics quality; offline web play.

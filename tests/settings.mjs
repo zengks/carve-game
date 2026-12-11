@@ -40,4 +40,16 @@ const el = id => document.getElementById(id);
   assert.equal(el('controls-motion')['aria-pressed'], 'true');
 }
 
-console.log('PASS settings: volume persists and validates; reduced motion follows the system, persists and stops particles');
+// Reduced motion holds the camera on the destination during camp, Skyhook and recovery returns.
+for (const reduced of [false, true]) {
+  const g = loadGame({local: new Map()});
+  g.Game.start(); g.Game.setReducedMotion(reduced, false);
+  const at = {x: g.Cam.x, y: g.Cam.y}, origin = {x: at.x + 500, y: at.y - 900};
+  g.Game.startReturn({kind: 'hook', duration: .6, origin, to: 5});
+  assert(g.Game.returning, 'return started');
+  g.Game.tickReturn(.1);
+  if (reduced) assert.deepEqual({x: g.Cam.x, y: g.Cam.y}, at);
+  else assert.notEqual(g.Cam.x, at.x);
+}
+
+console.log('PASS settings: volume persists and validates; reduced motion follows the system, persists and stops particles and camera glides');
