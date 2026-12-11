@@ -15,12 +15,13 @@ history (`git log -- TASKS.md`) and in `docs/`.
 - Not yet done anywhere: observed new-player sessions, physical-device
   qualification, store accounts, privacy policy.
 
-## Launch scope (proposed)
+## Launch scope (decided 2026-12-11)
 
-1.0 ships free, guest-only, with local saves and records. Accounts, cloud sync
-and monetization come after launch, once real players show retention. This
-keeps the store review surface small (no sign-in, no purchases, no data leaving
-the device). Owner to confirm.
+- 1.0 ships free and guest-only, with local saves and records. Accounts, cloud
+  sync and monetization come after launch, once real players show retention.
+- Before launch, fix the course repeating every ~690 m. The second boss and
+  long-term goals come in updates after launch.
+- Web release first, then a BC (Canada) soft launch on iOS and Android.
 
 ## Parity rule
 
@@ -54,14 +55,19 @@ passing.
 - [x] Web CI test pinning `shared/` fixture hashes and a `T` snapshot
   (`tests/shared-parity.mjs`). Course geometry is seeded per run, so it is not pinned.
 
-### 2. First-time players (both platforms)
+### 2. Course variety (both platforms)
+
+- [ ] Stop the course repeating every ~690 m: a versioned segment library in
+  `shared/`, mirrored by native. Old course versions stay readable.
+
+### 3. First-time players (both platforms)
 
 - [ ] Observe 5–8 unfamiliar players on web and phone; fix what blocks them.
 - [ ] Simplify the first screen (coach text, rift prompt and skill card compete).
 - [ ] Decide Bellkeeper physics: keep its own (gravity 880, wider timing window)
   and signal the change, or adopt Expedition's (a versioned shared change).
 
-### 3. Minimum polish
+### 4. Minimum polish
 
 - [x] Sound volume and reduced-motion settings (Controls dialog). Reduced motion
   follows the system setting until chosen; it removes particles and UI transitions
@@ -73,7 +79,7 @@ passing.
   spot remains, so the open risk is GPU fill from `shadowBlur` glows, which only
   a device can show.
 
-### 4. Native parity and release (`carve-mobile`)
+### 5. Native parity and release (`carve-mobile`)
 
 - [x] Avatars, audio and named regions (carve-mobile main, 2026-12-11).
 - [ ] Fix the iOS Release soak watchdog failure.
@@ -83,7 +89,7 @@ passing.
 - [ ] Apple Developer Program and Google Play Console accounts.
 - [ ] Store listings: name, description, screenshots, icon, age rating.
 
-### 5. Legal and publishing
+### 6. Legal and publishing
 
 - [ ] Privacy policy URL — draft in PR #32 (`docs/privacy-policy-draft.md`),
   needs owner details and native confirmation.
@@ -95,8 +101,7 @@ passing.
 
 ## After launch
 
-- Content depth: a segment library so the course stops repeating every ~690 m,
-  more milestone encounters (e.g. 600 m, 900 m), long-term goals (cosmetic
+- Content depth: more milestone encounters (e.g. 600 m, 900 m), long-term goals (cosmetic
   unlocks, achievements, daily seeded climb), music from the preview auditions.
 - Accounts and cloud sync: a whole-save sync contract agreed by both platforms,
   then the parked account stack. Decide where the chosen climber lives: web keeps
