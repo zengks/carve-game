@@ -36,7 +36,8 @@ private storage (iOS and Android):
 - records of finished climbs, including the climber name you typed;
 - bounty, unlocked skills and the climber you chose;
 - settings such as controls, sound volume, mute and reduced motion;
-- on iOS and Android, also the skill lessons you have already seen.
+- on iOS and Android, also the haptics setting and the skill lessons you have
+  already seen.
 
 This information is not sent to us. You can remove it by clearing the site data
 in your browser, or by deleting the app.
