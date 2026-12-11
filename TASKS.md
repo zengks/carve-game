@@ -1,8 +1,9 @@
-# CARVE roadmap to 1.0
+# CARVE roadmap to publication
 
-Updated 2026-12-11. Web (`carve-game`) and native (`carve-mobile`) are the same
-game on different platforms. Earlier milestone notes are in git history
-(`git log -- TASKS.md`) and in `docs/`.
+Updated 2026-12-11. Goal: publish CARVE 1.0 on the web, the App Store and
+Google Play as the same game. Web (`carve-game`) and native (`carve-mobile`)
+share rules and data through `shared/`. Earlier milestone notes are in git
+history (`git log -- TASKS.md`) and in `docs/`.
 
 ## Where things stand
 
@@ -11,85 +12,83 @@ game on different platforms. Earlier milestone notes are in git history
   contracts, Bellkeeper at 300 m, six climbers, local top-10 records.
 - Native: Expedition and Bellkeeper merged into `carve-mobile` main (PR #55),
   matching web at `c4dffb6`. Missing natively: avatars, audio, named regions.
-- Open everywhere: no observed new-player sessions, no physical-device
-  qualification of Expedition, no music, no store accounts.
+- Not yet done anywhere: observed new-player sessions, physical-device
+  qualification, store accounts, privacy policy.
 
-## Parity rule (every phase)
+## Launch scope (proposed)
+
+1.0 ships free, guest-only, with local saves and records. Accounts, cloud sync
+and monetization come after launch, once real players show retention. This
+keeps the store review surface small (no sign-in, no purchases, no data leaving
+the device). Owner to confirm.
+
+## Parity rule
 
 Changes to physics, course geometry, progression or save meaning are
 cross-platform: bump the version ID, keep the previous version readable, update
 `shared/` fixtures and tell `carve-mobile` what to mirror. Input-only and
-presentation-only changes stay on one platform but must keep the shared vectors
+presentation-only changes stay on one platform but must keep shared vectors
 passing.
 
-## Phase 0 — Consolidate
+## Launch blockers
 
-- [ ] Decide each unmerged branch: merge, or close if already squash-merged.
-  `expedition-score-sync`, `expedition-reference-vectors`,
-  `expedition-staging-readiness`, `protected-android-auth`,
-  `protected-staging-reader`, `staging-signin-setup`, `hosted-environments`,
-  `shared-storage-foundation`, `stripe-coordination-plan`, `supporter-showroom`,
-  `guest-score-onboarding`, `bellkeeper-preview`, `common-playable-slice`,
-  `expedition-bellkeeper`, `release-bellkeeper`, `first-climb-guidance`,
-  `keyboard-fresh-press`.
-- [ ] Commit or delete the staging build output in `staging-auth/`, so deployed
-  server code exists in git.
-- [ ] Gate `?relics=1` behind `TESTING` (`src/expedition.html:922`); it currently
-  enables the unfinished Relic experiment in production.
-- [ ] Give the Bellkeeper encounter an exit that works when its frame fails to
-  load, and stop swallowing the bridge error (`src/lantern/game.mjs`).
-- [ ] Stop pickup tips from replacing the current first-climb instruction.
-- [ ] Add a web test pinning `shared/` fixture hashes and a snapshot of `T`, so
-  web CI fails before native drifts. Include `scripts/expedition-ui-reference.mjs`.
+### 1. Consolidate (web)
 
-## Phase 1 — Define 1.0 (owner decisions)
+- [ ] Owner confirms the branch decisions below; then delete merged branches and
+  park the account stack.
+  - Already released through PRs, safe to delete: `expedition-bellkeeper` (#29),
+    `keyboard-fresh-press` (#28), `first-climb-guidance` (#27),
+    `release-bellkeeper` (#26), and their unreleased bases `bellkeeper-preview`,
+    `common-playable-slice`.
+  - Merge for launch: `expedition-reference-vectors` (parity test vectors only).
+  - Park until after launch (accounts, storage, monetization stack):
+    `shared-storage-foundation` (#17), `hosted-environments` (#18),
+    `staging-signin-setup` (#19), `protected-android-auth` (#20),
+    `stripe-coordination-plan` (#21), `supporter-showroom` (#23),
+    `guest-score-onboarding` (#25), `protected-staging-reader`,
+    `expedition-staging-readiness`, `expedition-score-sync`.
+- [ ] Commit or delete `staging-auth/` build output (deployed code not in git).
+- [ ] Gate `?relics=1` behind `TESTING`; it enables an unfinished experiment in production.
+- [ ] Bellkeeper: an exit that works when its frame fails to load; stop swallowing the bridge error.
+- [ ] Stop pickup tips replacing the current first-climb instruction.
+- [ ] Web CI test pinning `shared/` fixture hashes and a `T` snapshot.
 
-- [ ] Content scope that counts as finished.
-- [ ] One monetization model to launch with (see `docs/expedition.md`).
-- [ ] Accounts in 1.0: recommended guest saves plus optional score copy; a
-  whole-save sync contract after launch, agreed by both platforms first.
-- [ ] Music direction from the preview auditions.
+### 2. First-time players (both platforms)
 
-## Phase 2 — First-time players
-
-- [ ] Observe 5–8 unfamiliar players on web and phone; record what confuses them.
+- [ ] Observe 5–8 unfamiliar players on web and phone; fix what blocks them.
 - [ ] Simplify the first screen (coach text, rift prompt and skill card compete).
-- [ ] Decide whether Bellkeeper keeps its own physics (gravity 880, wider timing
-  window) or uses Expedition's; signal the change clearly if it stays.
+- [ ] Decide Bellkeeper physics: keep its own (gravity 880, wider timing window)
+  and signal the change, or adopt Expedition's (a versioned shared change).
 
-## Phase 3 — Content depth (web leads, native mirrors via `shared/`)
+### 3. Minimum polish
 
-- [ ] Larger segment library so the course stops repeating every ~690 m.
-- [ ] Two or three more milestone encounters (e.g. 600 m, 900 m).
-- [ ] Long-term goals: unlockable climbers or cosmetics, achievements, a daily
-  seeded climb.
-- [ ] Integrate the chosen music.
+- [ ] Sound volume and reduced-motion settings (shake, glow).
+- [ ] Profile frame times on a low-end phone; fix hitches (per-second save
+  writes, `shadowBlur`, per-sound buffer allocation are the suspects).
 
-## Phase 4 — Polish and accessibility
-
-- [ ] Settings: sound and music volume, reduced motion, colourblind palette,
-  key remapping, graphics quality.
-- [ ] Low-end phone performance: profile frame times; reduce per-second save
-  writes, `shadowBlur` and per-sound buffer allocation if they show up.
-- [ ] Offline web play (service worker).
-
-## Phase 5 — Code health (alongside Phase 3)
-
-- [ ] Remove dead pre-Flow course branches from the shipped game after migrating
-  any saves they still read.
-- [ ] Keep the single-file build for now; revisit splitting separately.
-
-## Phase 6 — Native release readiness (`carve-mobile`)
+### 4. Native parity and release (`carve-mobile`)
 
 - [ ] Avatars, audio and named regions.
 - [ ] Fix the iOS Release soak watchdog failure.
 - [ ] Physical phone and tablet qualification.
-- [ ] Apple Developer and Google Play accounts; privacy labels, retention and
-  deletion path from `docs/release-login-privacy-review.md` there.
+- [ ] Apple Developer Program and Google Play Console accounts.
+- [ ] Store listings: name, description, screenshots, icon, age rating.
 
-## Phase 7 — Launch
+### 5. Legal and publishing
 
-- [ ] Web release, then a BC (Canada) soft launch on iOS and Android with the
-  chosen monetization model.
+- [ ] Privacy policy URL (check each store's current requirement; plan on
+  needing one even with no data collection) and matching App Store privacy label / Play data-safety form.
+- [ ] Web 1.0 release from `main`; then BC (Canada) soft launch on iOS and Android.
 - [ ] Privacy-respecting retention measurement with success and stop criteria
   set before launch.
+
+## After launch
+
+- Content depth: a segment library so the course stops repeating every ~690 m,
+  more milestone encounters (e.g. 600 m, 900 m), long-term goals (cosmetic
+  unlocks, achievements, daily seeded climb), music from the preview auditions.
+- Accounts and cloud sync: a whole-save sync contract agreed by both platforms,
+  then the parked account stack.
+- Monetization: one model from `docs/expedition.md`, after retention data.
+- Settings: colourblind palette, key remapping, graphics quality; offline web play.
+- Code health: remove dead pre-Flow course branches after migrating saves they read.
