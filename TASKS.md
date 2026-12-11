@@ -57,8 +57,15 @@ passing.
 
 ### 2. Course variety (both platforms)
 
-- [ ] Stop the course repeating every ~690 m: a versioned segment library in
-  `shared/`, mirrored by native. Old course versions stay readable.
+- [x] Web: Expedition layout 2 (`shared/expedition-layout-v2.json`). After the
+  first 690 m each 30-row segment plays the five stages in a seeded order, so
+  there are 120 possible orders. Saves carry `layout`; old runs restore as
+  layout 1. Vectors: `shared/fixtures/expedition-layout-v2-vectors.json`.
+- [ ] Native: mirror layout 2 byte-for-byte and replay the vectors.
+- [ ] Playtest the reordered stages, especially entering Wind Gap from stages
+  other than Launch Garden, where scripted bots now fall now and then.
+- [ ] Layout 1 (old runs only): bots loop on the Observatory swing pole near
+  2,650 m. Layout 2 removes Observatory poles; layout 1 is left unchanged.
 
 ### 3. First-time players (both platforms)
 

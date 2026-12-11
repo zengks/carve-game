@@ -2,16 +2,20 @@
 // cross-platform change: bump the version, keep the old one readable, update the pin and tell mobile.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
 import {loadGame} from './harness.mjs';
 
 const sha = data => createHash('sha256').update(data).digest('hex');
 const pinned = {
   'shared/common-bellkeeper-v1.json': 'bf7cfb18b7d57eca45a2b551a891c2d1f16c4f22ef1c31100f1c3d426c5d6d7f',
   'shared/common-lantern-reach-v1.json': 'fe66ad56a1f1dfba7178c51d877b7d5ecac18fd3043a06172de157b6770417b5',
+  'shared/expedition-layout-v2.json': 'ca1ae383d240c7ec0fa040a40911780a75d3e303ed3a5004970c1ad2a8d11b42',
   'shared/bellkeeper-rules.mjs': '57a5d2af1b6bcfe15977b707462350f2694ef30417c6b9ef18f0f08051ad6264',
   'shared/lantern-coaching.mjs': 'f18710958eacf1ce48ea84c51ab89785266f2f5c6d080dfdaac81b67bf1727c9',
   'shared/lantern-rules.mjs': 'cfc63d7c1fd260ad76be8a87628c30be51971e9cb65a5f6b62d4e3b5a3fcb43c',
+  'shared/fixtures/expedition-layout-v2-vectors.json': 'a2c0a2d3733fa14924573fa07cd7b396df1b54ae373d7157e0792500e5a1e15a',
   'shared/fixtures/bellkeeper-parity-v1.json': '00497da39e803f65e2ece0ecb51e184c2e031d946f6ad16eb467fb493fd2c8fd',
   'shared/fixtures/expedition-bellkeeper-v1.json': 'dd590bcec18407ac83ee8d0c748e60adec274029455a9101c0bc0f9ebafe3c5c',
   'shared/fixtures/expedition-ui-reference-v1.json': 'ec4d91e76c575590359e39b31f446e675193bea41fa47b00d5aed989a1e4673f',
@@ -24,4 +28,6 @@ for (const [path, hash] of Object.entries(pinned)) {
   assert.equal(sha(readFileSync(new URL('../' + path, import.meta.url))), hash, `${path} changed; native mirrors it`);
 }
 assert.equal(sha(JSON.stringify(loadGame({production: true}).T)), T_SHA, 'T changed; native copies it by hand');
-console.log(`PASS shared parity: ${Object.keys(pinned).length} mirrored files and T match their pins`);
+const vectors = execFileSync(process.execPath, [fileURLToPath(new URL('../scripts/expedition-layout-vectors.mjs', import.meta.url))], {encoding: 'utf8', maxBuffer: 1 << 26});
+assert.equal(vectors, readFileSync(new URL('../shared/fixtures/expedition-layout-v2-vectors.json', import.meta.url), 'utf8'), 'layout v2 vectors no longer match the game; regenerate only with a new layout version');
+console.log(`PASS shared parity: ${Object.keys(pinned).length} mirrored files, T and the layout v2 vectors match`);

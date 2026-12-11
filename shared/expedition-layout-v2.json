@@ -1,0 +1,38 @@
+{
+  "layout": 2,
+  "course": 8,
+  "applies_to": "Living Terrain Expedition (course 8). Layout 1 is the original fixed stage order and stays readable.",
+  "save": "Run saves carry an integer layout beside the seed: exactly 1 or 2. A missing value means 1. Any other value rejects the save. New runs write 2.",
+  "rows": {
+    "segment_rows": 30,
+    "stage_rows": 6,
+    "stages": ["Launch Garden", "Wind Gap", "The Fork", "Second Chance", "Observatory"]
+  },
+  "random": "random(row, salt): n = imul((row + 1) ^ seed, 1597334677) ^ imul(salt + 1, 3812015801); n ^= n >>> 16; return (n >>> 0) / 4294967296. All arithmetic is 32-bit, as in Level.random.",
+  "order": {
+    "opening": [0, 1, 2, 3, 4],
+    "layout_1": "Every segment uses the opening order.",
+    "layout_2_segment_0": "Segment 0 uses the opening order.",
+    "draw_salt": 31,
+    "draw": "For segment k >= 1: h = random(k, 31) * 4294967296 (an exact uint32). Then h ^= h >>> 16; h = imul(h, 0x85ebca6b); h ^= h >>> 13; h = imul(h, 0xc2b2ae35); h ^= h >>> 16; index = floor((h >>> 0) * 120 / 4294967296).",
+    "permutation": "pool = [0,1,2,3,4], order = []. For radix in [24, 6, 2, 1, 1]: order.push(pool.splice(floor(index / radix), 1)[0]); index = index % radix.",
+    "seam": "If order[0] equals order[4] of segment k - 1 (its final order, after its own seam swap), swap order[0] and order[1]. Segment 0's final order is the opening, so segment 1 compares against 4.",
+    "evaluation": "Orders are computed iteratively from k = 1 upward and may be cached per seed and layout."
+  },
+  "local_row": "L(r) = order_k[floor((r % 30) / 6)] * 6 + r % 6, with k = floor(r / 30). Stage = floor(L / 6).",
+  "uses_local_row": [
+    "spine shape: stage 1 shift and height, L 15 and 16 shifts, stage 4 width, side-wall shift for L 11-17",
+    "rail gap for L 6-11",
+    "shortcut spring at L 13",
+    "rescue wall at L 20",
+    "camp landmark name and colour",
+    "stage colours when drawing, encounter name by height, camp dialog title",
+    "layout 2 only: no swing pole on rows with L >= 24"
+  ],
+  "uses_absolute_row": [
+    "row y = 150 + r * 230, spine column, side columns, biome, random wall offsets",
+    "checkpoints, spikes, rails on even rows, springs, bells, ferries, crumbling shelves",
+    "rest rails at r % 6 == 5, poles at r % 8 == 5, rifts at r % 7 == 0 with sequence salts 22-25, wind and lift zones",
+    "block ids, which stay b:r:c, r:r, r:r:n, s:r:c, p:r as before"
+  ]
+}

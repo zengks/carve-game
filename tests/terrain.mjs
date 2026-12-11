@@ -14,7 +14,8 @@ test('preview isolates profiles, settings, active runs and outcome provenance fr
 });
 test('every required wall, camp, rescue and spring retains stable released collision geometry',()=>{
  const base=loadGame({search:'?flow=1'});base.Game.start();const g=load();g.Journey.seed=base.Journey.seed;g.Level.build();
- for(const row of [0,5,9,13,16,20,29,31,100,1000]){base.Level.ensure(150+row*230);g.Level.ensure(150+row*230);for(const b of base.Level.blocks){const other=g.Level.blocks.find(n=>n.id===b.id);assert(other);for(const k of ['x','y','w','h','kind','grip','feature'])assert.equal(other[k],b[k],b.id+':'+k);}assert(g.Level.blocks.length<100);}
+ for(const layout of [1,2]){base.Journey.layout=g.Journey.layout=layout;base.Level.build();g.Level.build();
+ for(const row of [0,5,9,13,16,20,29,31,100,1000]){base.Level.ensure(150+row*230);g.Level.ensure(150+row*230);for(const b of base.Level.blocks){const other=g.Level.blocks.find(n=>n.id===b.id);assert(other);for(const k of ['x','y','w','h','kind','grip','feature'])assert.equal(other[k],b[k],b.id+':'+k);}assert(g.Level.blocks.length<100);}}
 });
 test('cloud ferry is one-way and carries standing and charged players at every frame rate',()=>{
  for(const hz of [60,120])for(const charged of [false,true]){
@@ -81,5 +82,23 @@ for(const charge of [.45,.7])for(const seed of [1,44,76])test(`one-thumb scripte
   if((p.groundCharge??p.carve?.charge??p.pole?.charge)>=charge){if(p.carve)lastRow=p.carve.block.row;el('one-pad').dispatch('pointerup',{pointerId:id});held=false;id++;}if(p.onGround&&p.y<100)lastRow=-1;if(g.Input.blocked){el('one-pad').dispatch('pointerup',{pointerId:id});held=false;id++;}g.Game.sim(STEP);peak=Math.max(peak,p.y);
  }
  assert(peak>=10064,`peak ${peak}`);assert.equal(g.Journey.lives,3);assert(g.Game.running);
+});
+test('layout 2 shuffles stages after the opening segment and the bot climbs 2,500 m through the reordered stages',()=>{
+ assert.equal(loadGame({search:'?flow=1'}).Journey.layout,1);
+ for(const seed of [1,4242])for(const charge of [.45,.7]){
+  const g=load();assert.equal(g.Journey.layout,2);g.Journey.seed=seed;g.Level.build();
+  assert.deepEqual(g.Level.order(0),[0,1,2,3,4]);for(let k=1;k<9;k++){assert.deepEqual([...g.Level.order(k)].sort(),[0,1,2,3,4]);assert.notEqual(g.Level.order(k)[0],g.Level.order(k-1)[4]);}
+  let peak=64,lastRow=-1,id=100,held=false;const pad=el('one-pad');
+  for(let i=0;i<120*600&&peak<25064&&g.Game.running;i++){
+   if(g.Game.returning){g.Game.tickReturn(STEP);held=false;id++;continue;}
+   if(!held){pad.dispatch('pointerdown',{pointerId:id,clientX:200});held=true;}
+   const p=g.Player,route=g.Level.blocks.filter(b=>b.spine).sort((a,b)=>a.y-b.y),target=p.carve?route.find(b=>b.y>p.carve.block.y+5):route.find(b=>b.row>lastRow&&b.y+b.h>p.y+20),dx=(target?target.x+75:p.x+17)-(p.x+17);pad.dispatch('pointermove',{pointerId:id,clientX:200+(Math.abs(dx)>10?Math.sign(dx)*75:0)});
+   if((p.groundCharge??p.carve?.charge??p.pole?.charge)>=charge){if(p.carve)lastRow=p.carve.block.row;pad.dispatch('pointerup',{pointerId:id});held=false;id++;}
+   if(p.onGround)lastRow=Math.min(lastRow,Math.floor((p.y-150)/230)-1);
+   if(g.Input.blocked){pad.dispatch('pointerup',{pointerId:id});held=false;id++;}
+   g.Game.sim(STEP);peak=Math.max(peak,p.y);
+  }
+  assert(peak>=25064,`seed ${seed} charge ${charge}: ${Math.floor((peak-64)/10)} m`);
+ }
 });
 console.log(`${passed} living terrain checks passed`);

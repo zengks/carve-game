@@ -1244,10 +1244,31 @@
           {name:'SECOND CHANCE',hint:'Missed the upper wall? A fresh hold can catch the cyan rescue wall below.',color:'#8df7c8'},
           {name:'OBSERVATORY',hint:'Use the marked spring or rest on a broad ledge. Look back at the route you climbed.',color:'#ffcf4d'},
         ],
-        encounter(y) { return this.encounters[FLOW_TRIAL ? Math.floor(Math.max(0,y-150)/1380)%5 : Math.min(4,Math.floor(Math.max(0,y-150)/1380))]; },
+        encounter(y) { return this.encounters[FLOW_TRIAL ? this.stageOf(Math.floor(Math.max(0,y-150)/230)) : Math.min(4,Math.floor(Math.max(0,y-150)/1380))]; },
+        // Layout 2 (shared/expedition-layout-v2.json): after the opening 30 rows, each 30-row
+        // segment plays the five 6-row stages in a seeded order, never repeating a stage across a seam.
+        orders:null, ordersKey:'',
+        order(k) {
+          if (Journey.layout < 2 || k === 0) return [0,1,2,3,4];
+          const key = Journey.seed + ':' + Journey.layout;
+          if (this.ordersKey !== key) { this.orders = [[0,1,2,3,4]]; this.ordersKey = key; }
+          while (this.orders.length <= k) {
+            // One mixed draw picks one of the 120 orders; separate salts on random() are too correlated.
+            let h = this.random(this.orders.length, 31) * 4294967296;
+            h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
+            let index = Math.floor((h >>> 0) * 120 / 4294967296);
+            const pool = [0,1,2,3,4], o = [];
+            for (const radix of [24,6,2,1,1]) { o.push(pool.splice(Math.floor(index / radix), 1)[0]); index %= radix; }
+            if (o[0] === this.orders[this.orders.length - 1][4]) [o[0], o[1]] = [o[1], o[0]];
+            this.orders.push(o);
+          }
+          return this.orders[k];
+        },
+        local(row) { return this.order(Math.floor(row / 30))[Math.floor(row % 30 / 6)] * 6 + row % 6; },
+        stageOf(row) { return Math.floor(this.local(row) / 6); },
         stage(y) { return Math.min(4,Math.floor(Math.max(0,y-150)/1380)); },
         shape(row,column,spine) {
-          const stage=FLOW_TRIAL ? Math.floor(row/6)%5 : Math.floor(row/6), local=FLOW_TRIAL ? row%30 : row;
+          const local=FLOW_TRIAL ? this.local(row) : row, stage=Math.floor(local/6);
           const shift=spine && stage===1 ? (column===2?-120:120) : spine && local===16 ? 220 : spine && local===15 ? 160 : !spine && column>=4 && local>=11 && local<=17 ? 90 : 0;
           return {x:this.columns[column]+shift,w:spine && stage===4?190:150,h:spine && stage===1?180:160};
         },
@@ -1275,7 +1296,7 @@
             add('start', 360, 40, 180, 22, 'plain');
           }
           for (let r = Math.max(0, row - 5); r <= row + 10; r++) {
-            const y = 150 + r * 230, main = r % 2 ? 2 : 3;
+            const y = 150 + r * 230, main = r % 2 ? 2 : 3, L = FLOW_TRIAL ? this.local(r) : r;
             const biome = Math.floor(r / 12) % 4;
             const cols = [main, r % 2, 4 + r % 2];
             for (const c of cols) {
@@ -1290,18 +1311,18 @@
               if(FLOW_TRIAL&&spine)this.tokens.push({id:`t:${r}:7`,row:r,x:b.x+b.w/2+sign(this.centerX-b.x-b.w/2)*45,y:b.y+b.h+200,value:1,highLine:true});
               if (!spine && r > 3 && r % 6 === 3) add(`s:${r}:${c}`, b.x + (c < 2 ? -24 : 150), b.y + 25, 24, 65, 'spike', {row:r});
             }
-            if ((r % 2 === 0 && !(FLOW_TRIAL ? r%30>=6&&r%30<12 : r>=6&&r<12)) || r===9) add(`r:${r}`, 330, y + 190, r>=24&&r<30?190:140, 16, 'rail', {row:r, feature:r % 6 === 2 ? 'spring' : '', biome});
-            if (FLOW_TRIAL ? r%30===13 : r===13) {
+            if ((r % 2 === 0 && !(L>=6&&L<12)) || r===9) add(`r:${r}`, 330, y + 190, r>=24&&r<30?190:140, 16, 'rail', {row:r, feature:r % 6 === 2 ? 'spring' : '', biome});
+            if (L===13) {
               add(`r:${r}:1`,740,y+120,140,18,'rail',{row:r,feature:'spring',shortcut:true,grip:false,biome});
               this.tokens.push({id:`t:${r}:9`,row:r,x:810,y:y+220,value:8});
             }
-            if (FLOW_TRIAL ? r%30===20 : r===20) add(`b:${r}:9`,375,y-270,50,180,'rock',{row:r,rescue:true,biome});
+            if (L===20) add(`b:${r}:9`,375,y-270,50,180,'rock',{row:r,rescue:true,biome});
             if ((FLOW_TRIAL || r<30) && r%6===5) {
-              const stage=Math.floor(r/6)%5, encounter=this.encounters[stage];
+              const stage=Math.floor(L/6)%5, encounter=this.encounters[stage];
               this.landmarks.push({id:'l:'+stage,row:r,x:405,y:y+210,name:encounter.name,color:encounter.color});
               add(`r:${r}:2`,305,y+180,200,18,'rail',{row:r,rest:true,biome});
             }
-            if (r % 8 === 5 && !(r>=6 && r<30)) {
+            if (r % 8 === 5 && !(r>=6 && r<30) && !(Journey.layout >= 2 && FLOW_TRIAL && L >= 24)) { // layout 2: no pole under the wide Observatory walls
               const id = `p:${r}`;
               this.poles.push(previous.get(id) || {id, row:r, x:405, y:y + 110, r:1});
             }
@@ -1365,7 +1386,7 @@
         oval(ctx,x,y,rx,ry,fill,stroke){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.stroke();}},
         label(ctx,text,x,y,color){ctx.save();ctx.translate(x,y);ctx.scale(1,-1);ctx.font='800 20px system-ui';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(text,0,0);ctx.restore();},
         draw(ctx,b){
-          const stage=Math.floor((b.row??0)/6)%5,w=b.w,h=b.h;
+          const stage=Level.stageOf(b.row??0),w=b.w,h=b.h;
           const colors=['#87e6ab','#b5dfff','#d1a8ff','#76dfd2','#f6ce7b'];
           const c=b.kind==='check'?'#ffcf4d':b.rescue?'#8df7c8':colors[stage];
           ctx.save();ctx.translate(b.x,b.y);ctx.lineWidth=2;
@@ -2392,7 +2413,7 @@
         open(fromPause=false){if(!Game.running||Game.returning||(Game.paused&&!fromPause))return false;const row=this.nearby();if(row!==null){if(!Game.paused)Game.togglePause();show('paused',false);this.present(row);return true;}const b=this.beacon();if(!b)return false;const origin={x:Cam.x,y:Cam.y};Journey.landOn(b);Player.y=b.y+b.h;Player.onGround=true;Player.state='GROUND';Game.startReturn({kind:'camp',camp:b.row,duration:.6,origin,to:Math.max(0,Math.floor((Player.y-64)/10))});RunSave.write();return true;},
         choices(row){return [['courier','precision'],['courier','rescue'],['precision','rescue']][Math.floor(row/6)%3];},
         coach(){const c=this.contract;return c?.state==='active'?this.kinds[c.kind].name.toUpperCase()+' · '+c.targets.length+'/'+this.kinds[c.kind].goal+' · '+({courier:'collect gold shards',precision:'PERFECT catches on new surfaces',rescue:'fresh descending rescue catch'}[c.kind])+' · 6 bounty staked':null;},
-        render(){const row=this.campRow;if(row===null)return;show('camp-rift',!this.previewing&&!!this.riftTarget());document.getElementById('camp-title').textContent=(this.previewing?'Next camp · ':'')+Level.encounters[Math.floor(row/6)%5].name;document.getElementById('camp-copy').textContent='Stake 6 bounty on a contract for the next section. Finish its goal for the listed total reward. A fall or passing the next camp loses only that deposit. Or buy a life and continue.';const options=document.getElementById('camp-options');options.textContent='';const choices=this.choices(row);for(const kind of choices){const k=this.kinds[kind],button=document.createElement('button');button.className='btn ghost';button.textContent=k.name+' · '+k.copy;button.disabled=this.previewing||this.used.includes(row)||Profile.coins<6;button.onclick=()=>this.accept(kind);options.appendChild(button);}document.getElementById('camp-status').textContent=(this.previewing?'Planning only · use Stop at camp near its beacon to buy or accept. ':'')+Profile.coins+' bounty · '+(this.contract?this.kinds[this.contract.kind].name+': '+this.contract.targets.length+'/'+this.kinds[this.contract.kind].goal+' · '+this.contract.state:'No contract active.');const repair=document.getElementById('camp-repair');document.getElementById('camp-close').textContent=this.previewing?'Back to journal':'Return to climb';repair.disabled=this.previewing||Journey.mode!=='challenge'||Journey.lives>=3||Profile.coins<18||Profile.routeLedger.includes(Journey.id+':repair:'+row);},
+        render(){const row=this.campRow;if(row===null)return;show('camp-rift',!this.previewing&&!!this.riftTarget());document.getElementById('camp-title').textContent=(this.previewing?'Next camp · ':'')+Level.encounters[Level.stageOf(row)].name;document.getElementById('camp-copy').textContent='Stake 6 bounty on a contract for the next section. Finish its goal for the listed total reward. A fall or passing the next camp loses only that deposit. Or buy a life and continue.';const options=document.getElementById('camp-options');options.textContent='';const choices=this.choices(row);for(const kind of choices){const k=this.kinds[kind],button=document.createElement('button');button.className='btn ghost';button.textContent=k.name+' · '+k.copy;button.disabled=this.previewing||this.used.includes(row)||Profile.coins<6;button.onclick=()=>this.accept(kind);options.appendChild(button);}document.getElementById('camp-status').textContent=(this.previewing?'Planning only · use Stop at camp near its beacon to buy or accept. ':'')+Profile.coins+' bounty · '+(this.contract?this.kinds[this.contract.kind].name+': '+this.contract.targets.length+'/'+this.kinds[this.contract.kind].goal+' · '+this.contract.state:'No contract active.');const repair=document.getElementById('camp-repair');document.getElementById('camp-close').textContent=this.previewing?'Back to journal':'Return to climb';repair.disabled=this.previewing||Journey.mode!=='challenge'||Journey.lives>=3||Profile.coins<18||Profile.routeLedger.includes(Journey.id+':repair:'+row);},
         accept(kind){if(this.contract?.state==='active'&&this.contract.targets.length>=this.kinds[this.contract.kind].goal){this.settle();if(this.contract.state==='active')return false;}if(this.previewing||this.nearby()!==this.campRow||this.campRow===null||this.used.includes(this.campRow)||!this.choices(this.campRow).includes(kind)||!this.transaction('contract:'+this.campRow,-6))return false;if(this.contract?.state==='active')this.fail('replaced at camp');this.contract={kind,start:this.campRow,state:'active',targets:[]};this.used.push(this.campRow);Journey.notify(this.kinds[kind].name.toUpperCase()+' · 6 bounty staked · '+this.kinds[kind].copy,true);this.render();RunSave.write();return true;},
         repair(){if(this.previewing||this.nearby()!==this.campRow||this.campRow===null||Journey.mode!=='challenge'||Journey.lives>=3||!this.transaction('repair:'+this.campRow,-18))return false;Journey.lives++;Journey.notify('CAMP REPAIR · −18 bounty · '+Journey.lives+'/3 lives',true);this.render();Game.syncHUD();RunSave.write();return true;},
         close(){document.getElementById('camp-dialog').close();this.campRow=null;if(this.previewing){this.previewing=false;return;}Input.clear();if(Game.paused&&Game.windowFocused&&!document.hidden)Game.togglePause();},
@@ -2430,7 +2451,7 @@
       };
       const Journey = {
         selectedMode:TESTING&&!FLOW_TRIAL ? 'practice' : 'challenge', mode:TESTING&&!FLOW_TRIAL ? 'practice' : 'challenge', lives:null, result:null, controlsUsed:[],
-        seed:1, id:'', name:'Climber', avatar:'aster', peak:64, fallAnchor:64, rescues:0, shards:0, clean:0, wins:0, cooldown:0, wingTime:0,
+        seed:1, layout:1, id:'', name:'Climber', avatar:'aster', peak:64, fallAnchor:64, rescues:0, shards:0, clean:0, wins:0, cooldown:0, wingTime:0,
         collected:new Set(), visited:new Set(), quests:[0,0,0], rift:null, nearest:null, lastUI:'',
         biomes:[['MOSS CATHEDRAL','#38f0e0'],['STORM ARCHIVE','#b8a4ff'],['GLASS ORCHARD','#8df7c8'],['EMBER FOUNDRY','#ffaf75']],
         skills:{pulse:{name:'Rocket Pulse',cost:0,cd:14,description:'A powerful upward burst. Ready every 14s.'},wing:{name:'Windwing',cost:25,cd:24,description:'Eight seconds of light gravity. Great for chaining.'},hook:{name:'Skyhook',cost:50,cd:18,description:'Zip to a safe ledge several floors above.'}},
@@ -2451,7 +2472,7 @@
           Profile.load();
           Profile.name = (document.getElementById('climber-name').value || Profile.name || 'Climber').trim().slice(0,16) || 'Climber';
           this.name = Profile.name; this.avatar=Avatars.valid(Avatars.forRun())?Avatars.forRun():Avatars.defaultId; Profile.avatar=this.avatar; Profile.save();
-          this.seed = Math.floor(Math.random() * 2147483646) + 1;
+          this.seed = Math.floor(Math.random() * 2147483646) + 1; this.layout = LIVING_PLATFORMS ? 2 : 1; // bots only qualify layout 2 with Living Terrain
           this.id = Date.now().toString(36) + '-' + this.seed.toString(36);
           Object.assign(this,{peak:64,fallAnchor:64,rescues:0,shards:0,clean:0,wins:0,cooldown:0,wingTime:0,quests:[0,0,0],rift:null,nearest:null,lastUI:''});
           BossEncounter.reset(); this.collected = new Set(); this.visited = new Set(); Relics.reset(); Journal.entries=[]; Routes.reset();
@@ -2946,7 +2967,7 @@
           if (!Game.running) return true;
           this.incompatibleCourse = false;
           const pick = (o,fields) => Object.fromEntries(fields.map(k=>[k,o[k]]));
-          const d = {version:1,course:Level.course,controlsUsed:Journey.controlsUsed,mode:Journey.mode,lives:Journey.lives,seed:Journey.seed,id:Journey.id,name:Journey.name,avatar:Journey.avatar,game:pick(Game,this.gameFields),player:pick(Player,this.playerFields),journey:pick(Journey,this.journeyFields),
+          const d = {version:1,course:Level.course,layout:Journey.layout,controlsUsed:Journey.controlsUsed,mode:Journey.mode,lives:Journey.lives,seed:Journey.seed,id:Journey.id,name:Journey.name,avatar:Journey.avatar,game:pick(Game,this.gameFields),player:pick(Player,this.playerFields),journey:pick(Journey,this.journeyFields),
             state:Player.state,onGround:Player.onGround,respawn:{...Player.respawn},checkpoint:Player.checkpoint && {id:Player.checkpoint.id,x:Player.checkpoint.x,y:Player.checkpoint.y,kind:'check'},
             rewarded:[...Game.rewarded],collected:[...Journey.collected],visited:[...Journey.visited],quests:Journey.quests,rift:Journey.rift,relics:Relics.snapshot(),camera:{x:Cam.x,y:Cam.y},journal:Journal.entries,route:Routes.snapshot(),boss:BossEncounter.state,terrain:Terrain.snapshot(),
             carve:Player.carve && {type:Player.carve.type,charge:Player.carve.charge,block:Player.carve.block.id,manual:!!Player.carve.manual},
@@ -2977,7 +2998,7 @@
             if (d.controls !== undefined && (!d.controls || !['one','two'].includes(d.controls.scheme) || !['left','right'].includes(d.controls.hand))) return null;
             if ([d.carve,d.pole].some(grip=>grip && grip.manual !== undefined && typeof grip.manual !== 'boolean')) return null;
             const ids = a => Array.isArray(a) && a.length <= 800 && a.every(id=>typeof id === 'string' && /^[btrspv]:\d+:?\d*$/.test(id));
-            if (!d || d.version !== 1 || d.course !== Level.course || !Number.isSafeInteger(d.seed) || d.seed < 1 || d.seed > 2147483647 || typeof d.id !== 'string' || d.id.length > 80 || typeof d.name !== 'string' || d.name.length > 16 ||
+            if (!d || d.version !== 1 || d.course !== Level.course || ![undefined,1,2].includes(d.layout) || !Number.isSafeInteger(d.seed) || d.seed < 1 || d.seed > 2147483647 || typeof d.id !== 'string' || d.id.length > 80 || typeof d.name !== 'string' || d.name.length > 16 ||
                 !numeric(d.game,this.gameFields) || !numeric(d.player,this.playerFields) || !numeric(d.journey,this.journeyFields) || !numeric(d.respawn,['x','y']) ||
                 !['AIR','GROUND','CARVE','POLE'].includes(d.state) || typeof d.touch !== 'boolean' || typeof d.onGround !== 'boolean' ||
                 !ids(d.rewarded) || !ids(d.collected) || !ids(d.visited) || !Array.isArray(d.quests) || d.quests.length !== 3 || !d.quests.every(n=>Number.isSafeInteger(n) && n >= 0) ||
@@ -3001,7 +3022,7 @@
           if (result) { Journey.selectedMode = result.mode; Journey.mode = result.mode; Journey.lives = result.lives; Journey.result = result; Journey.avatar=Avatars.valid(result.avatar)?result.avatar:Avatars.defaultId; if (result.controls) Game.configureControls(result.controls.scheme,result.controls.hand,false); Game.setTouch(result.touch); Journey.renderMode(); Journey.renderResult(); return true; }
           const d = this.read(); if (!d) return false;
           Journey.controlsUsed = Array.isArray(d.controlsUsed) ? [...new Set(d.controlsUsed.filter(c=>['one','two','keyboard'].includes(c)))].slice(0,3) : [Game.controlLabel()];
-          Journey.seed = d.seed; Journey.mode = d.mode; Journey.selectedMode = d.mode; Journey.lives = d.lives; Journey.renderMode();
+          Journey.seed = d.seed; Journey.layout = d.layout ?? 1; Journey.mode = d.mode; Journey.selectedMode = d.mode; Journey.lives = d.lives; Journey.renderMode();
           Game.start(false); Level.ensure(d.player.y);
           Game.time=d.game.time; Terrain.restore(d.terrain); Terrain.position(false);
           const carve = d.carve && Level.blocks.find(b=>b.id === d.carve.block && b.grip);
