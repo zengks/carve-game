@@ -3,7 +3,7 @@ import {createBoss,restoreBoss,stepBoss,bellState} from './bellkeeper.mjs';
 import {climbCoaching} from './coaching.mjs';
 const integrated = location.pathname?.startsWith('/encounters/bellkeeper');
 let bridge=null,returned=false;
-if(integrated){try{bridge=window.parent!==window?window.parent.CARVEBellkeeper?.(window):null;}catch{}}
+if(integrated){try{bridge=window.parent!==window?window.parent.CARVEBellkeeper?.(window):null;}catch(e){console.error('Bellkeeper: Expedition bridge unavailable',e);}}
 const bossMode = integrated || new URLSearchParams(location.search).get('boss') === 'bellkeeper';
 const course = await (await fetch(bossMode ? './bellkeeper.json' : './course.json')).json();
 const newRun = bossMode ? createBoss : createRun;

@@ -70,4 +70,9 @@ g=setup({production:true});bridge=accepted(g);bridge.save(terminal);assert(bridg
 // Older saves have no encounter metadata and remain supported.
 g=setup();g.RunSave.write();let data=JSON.parse(sessionStorage.getItem(g.RunSave.key));delete data.boss;sessionStorage.setItem(g.RunSave.key,JSON.stringify(data));assert(g.RunSave.read());
 data.boss={version:1,milestone:301,phase:'playing',outcome:null,run:null};sessionStorage.setItem(g.RunSave.key,JSON.stringify(data));assert.equal(g.RunSave.read(),null);
+// An encounter that never loads (no run saved) returns the attempt unspent; a loaded one is left alone.
+g=setup();assert(g.BossEncounter.open());assert(g.BossEncounter.accept());assert(g.BossEncounter.stalled());assert.equal(g.BossEncounter.state,null);
+assert(get('boss-frame').hidden&&!get('boss-brief').hidden);assert.match(get('boss-error').textContent,/not used/);assert.equal(JSON.parse(sessionStorage.getItem(g.RunSave.key)).boss??null,null);
+assert(g.BossEncounter.accept(),'can retry after a failed load');
+g=setup();const live=accepted(g);assert(live.save({...createBoss(course)}));assert(!g.BossEncounter.stalled());assert(g.BossEncounter.active());
 console.log('PASS Expedition boss: safe milestone entry, dismiss, reload, frozen parent, win/loss/withdraw, final life, duplicate receipts, storage-failure retry and legacy saves.');

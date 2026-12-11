@@ -876,7 +876,7 @@
       const LIVING_PLATFORMS = !TESTING || (typeof location !== 'undefined' && new URLSearchParams(location.search).get('terrain') === '1');
       const FLOW_TRIAL = LIVING_PLATFORMS || !TESTING || (typeof location !== 'undefined' && new URLSearchParams(location.search).get('flow') === '1');
       const MEMORY_PREVIEW = FLOW_TRIAL ? 3.2 : 2.5;
-      const RELIC_TRIAL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('relics') === '1';
+      const RELIC_TRIAL = TESTING && typeof location !== 'undefined' && new URLSearchParams(location.search).get('relics') === '1';
       const CONTROL_KEY = LIVING_PLATFORMS ? 'carve.terrain.controls.v1' : FLOW_TRIAL ? 'carve.flow.controls.v1' : RELIC_TRIAL ? 'carve.relic-trial.controls.v1' : 'carve.controls.v1';
       const AUDIO_KEY = LIVING_PLATFORMS ? 'carve.terrain.audio.v1' : FLOW_TRIAL ? 'carve.flow.muted.v1' : RELIC_TRIAL ? 'carve.relic-trial.muted' : 'carve.expedition.muted';
       /* ============================================================================
@@ -2658,7 +2658,7 @@
             if (!this.eligible(t.row) || this.collected.has(t.id)) continue;
             if(t.direction && Player.vx*t.direction<120)continue;
             if (Math.hypot(Player.x + 17 - t.x, Player.y + 23 - t.y) < (Relics.has('collector') ? 68 : 43)) {
-              this.collected.add(t.id); this.shards++;if(FLOW_TRIAL)this.cooldown=Math.max(0,this.cooldown-(t.direction?4:1)); Routes.event('courier',t.id,t.row); const value = t.value + (Relics.has('prospector') ? 1 : 0); if(Profile.creditOnce('shard:'+t.id,value)){Game.popup(`+${value}`,t.x,t.y,'#ffcf4d');if(t.direction){Game.flow=Math.min(T.FLOW_MAX,Game.flow+12);this.notify('TAILWIND RING · +'+value+' bounty · +12 Flow for Surge');}else if(this.shards===1){const text='BOUNTY +'+value+' · unlock skills or buy camp services · Pause → Journal';Journal.log(text);if(Game.noticeTime<=0)this.notify(text);}}
+              this.collected.add(t.id); this.shards++;if(FLOW_TRIAL)this.cooldown=Math.max(0,this.cooldown-(t.direction?4:1)); Routes.event('courier',t.id,t.row); const value = t.value + (Relics.has('prospector') ? 1 : 0); if(Profile.creditOnce('shard:'+t.id,value)){Game.popup(`+${value}`,t.x,t.y,'#ffcf4d');if(t.direction){Game.flow=Math.min(T.FLOW_MAX,Game.flow+12);this.notify('TAILWIND RING · +'+value+' bounty · +12 Flow for Surge');}else if(this.shards===1){const text='BOUNTY +'+value+' · unlock skills or buy camp services · Pause → Journal';Journal.log(text);if(Game.noticeTime<=0&&Game.lesson>=4)this.notify(text);}}
             }
           }
           for (const z of Level.zones) {
@@ -2884,6 +2884,17 @@
           document.getElementById('boss-brief').hidden=true;
           const frame=document.getElementById('boss-frame');frame.hidden=false;frame.src='/encounters/bellkeeper/';
           const dialog=document.getElementById('boss-dialog');if(!dialog.open)dialog.showModal();
+          clearTimeout(this.loadTimer);this.loadTimer=setTimeout(()=>this.stalled(),8000);this.loadTimer?.unref?.();
+        },
+        // The encounter saves its run as soon as it starts; no save means it never loaded, so the attempt is returned unspent.
+        stalled(){
+          if(!this.active()||this.state.run!==null)return false;
+          const state=this.state;this.state=null;
+          if(!RunSave.write()){this.state=state;return false;}
+          const frame=document.getElementById('boss-frame');frame.hidden=true;frame.src='about:blank';
+          document.getElementById('boss-brief').hidden=false;
+          document.getElementById('boss-error').textContent='The Bellkeeper could not load. Your attempt was not used. Try again or keep climbing.';
+          return true;
         },
         connect(child){
           if(!this.active()||child!==document.getElementById('boss-frame').contentWindow)return null;
@@ -2901,7 +2912,7 @@
           }
           const lives=Journey.lives;
           if(outcome==='lost'&&Journey.mode==='challenge')Journey.lives--;
-          s.phase='settled';s.outcome=outcome;
+          clearTimeout(this.loadTimer);s.phase='settled';s.outcome=outcome;
           if(!RunSave.write()){s.phase='playing';s.outcome=null;Journey.lives=lives;return false;}
           const frame=document.getElementById('boss-frame');frame.hidden=true;document.getElementById('boss-dialog').close();
           document.getElementById('pausebtn').focus?.({preventScroll:true});Game.windowFocused=!document.hidden;Input.clear();

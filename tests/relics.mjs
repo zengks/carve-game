@@ -120,4 +120,5 @@ for(const charge of [.45,.7])test(`one-thumb input climbs 1,000 m with a three-r
  }
  assert(peak>=10064);assert.equal(g.Journey.lives,3);assert(g.Game.running);assert.equal(g.Relics.owned.length,3);assert(g.Level.blocks.length<85);
 });
+test('production builds ignore ?relics=1',()=>{assert(!loadGame({production:true,search:'?relics=1'}).Relics.enabled);});
 console.log(`${passed} relic checks passed`);

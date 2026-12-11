@@ -144,6 +144,15 @@ test('first ground charge and next wall catch show release timing in both touch 
   g.Game.togglePause();assert.match(coach(),/saved grip/);
  }
 });
+test('a first bounty pickup during the opening lessons keeps the current instruction',()=>{
+ for(const lesson of [0,4]){
+  const g=load();g.Game.lesson=lesson;g.Game.noticeTime=0;
+  const t=g.Level.tokens.find(t=>!t.direction&&g.Journey.eligible(t.row));assert(t);
+  Object.assign(g.Player,{x:t.x-17,y:t.y-23,vx:0,vy:0});g.Journey.update(0);
+  assert.equal(g.Journey.shards,1);g.Game.syncHUD();
+  if(lesson<4)assert.doesNotMatch(el('coach').textContent,/BOUNTY/);else assert.match(el('coach').textContent,/BOUNTY/);
+ }
+});
 test('one-thumb coaching names the pad for charging and steering; two-thumb coaching retains CARVE',()=>{
  const g=load();g.Game.lesson=2;g.Game.syncHUD();assert.match(el('coach').textContent,/hold the pad/);
  g.Game.lesson=3;g.Game.syncHUD();assert.match(el('coach').textContent,/press the pad again/);
