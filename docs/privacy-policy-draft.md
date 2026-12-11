@@ -35,7 +35,8 @@ private storage (iOS and Android):
 - your current climb, so you can resume after closing the game;
 - records of finished climbs, including the climber name you typed;
 - bounty, unlocked skills and the climber you chose;
-- settings such as controls, sound volume, mute and reduced motion.
+- settings such as controls, sound volume, mute and reduced motion;
+- on iOS and Android, also the skill lessons you have already seen.
 
 This information is not sent to us. You can remove it by clearing the site data
 in your browser, or by deleting the app.
@@ -61,9 +62,17 @@ We use this information only in aggregate, to understand how many people play
 and whether the game loads well. Vercel processes it as our service provider;
 see Vercel's privacy notice at https://vercel.com/legal/privacy-policy.
 
-[OWNER: confirm whether the iOS and Android apps collect any analytics or crash
-reports. If they collect nothing, keep the next sentence.] The iOS and Android
-apps do not send analytics or usage data to us.
+## The iOS and Android apps
+
+The apps make no network connections. The Android app does not request internet
+access. They contain no analytics, advertising or crash-reporting software, and
+they do not read device identifiers.
+
+If you have chosen to share diagnostics with app developers in your device
+settings (for example "Share with App Developers" on iOS, or Google Play's
+diagnostic sharing on Android), Apple or Google may provide us with crash and
+performance reports under their own privacy policies. We add nothing to those
+reports, and we use them only to fix problems.
 
 ## Hosting logs
 
@@ -105,6 +114,10 @@ updated before those features are released, and the effective date will change.
   last updated 2026-03-18)
 - What the web build loads: `scripts/build.mjs` injects
   `/_vercel/insights/script.js` and `/_vercel/speed-insights/script.js`.
+
+- Native app facts (no network code, no INTERNET permission, no third-party
+  SDKs, on-device data list) as confirmed by the carve-mobile release build
+  (`scripts/build-release.mjs` there), 2026-12-11.
 
 Not confirmed by those pages: whether Vercel retains raw IP addresses, and
 whether either script uses first-party cookies or local storage. Check Vercel's
