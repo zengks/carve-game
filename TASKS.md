@@ -65,8 +65,11 @@ passing.
 
 - [x] Sound volume and reduced-motion settings (Controls dialog). Reduced motion
   follows the system setting until chosen; it removes particles and UI transitions.
-- [ ] Profile frame times on a low-end phone; fix hitches (per-second save
-  writes, `shadowBlur`, per-sound buffer allocation are the suspects).
+- [ ] Profile frame times on a real low-end phone. Measured 2026-12-11: a run
+  save is 895 bytes and 0.01 ms, a sim step 0.006 ms, and per-frame script time
+  about 0.4 ms on desktop; the canvas is capped at 2x pixel ratio. No CPU hot
+  spot remains, so the open risk is GPU fill from `shadowBlur` glows, which only
+  a device can show.
 
 ### 4. Native parity and release (`carve-mobile`)
 
@@ -79,7 +82,9 @@ passing.
 
 ### 5. Legal and publishing
 
-- [ ] Privacy policy URL (check each store's current requirement; plan on
+- [ ] Privacy policy URL — draft in PR #32 (`docs/privacy-policy-draft.md`),
+  needs owner details and native confirmation.
+  Privacy policy URL (check each store's current requirement; plan on
   needing one even with no data collection) and matching App Store privacy label / Play data-safety form.
 - [ ] Web 1.0 release from `main`; then BC (Canada) soft launch on iOS and Android.
 - [ ] Privacy-respecting retention measurement with success and stop criteria
