@@ -48,10 +48,11 @@ passing.
     `guest-score-onboarding` (#25), `protected-staging-reader`,
     `expedition-staging-readiness`, `expedition-score-sync`.
 - [ ] Commit or delete `staging-auth/` build output (deployed code not in git).
-- [ ] Gate `?relics=1` behind `TESTING`; it enables an unfinished experiment in production.
-- [ ] Bellkeeper: an exit that works when its frame fails to load; stop swallowing the bridge error.
-- [ ] Stop pickup tips replacing the current first-climb instruction.
-- [ ] Web CI test pinning `shared/` fixture hashes and a `T` snapshot.
+- [x] Gate `?relics=1` behind `TESTING`; it enables an unfinished experiment in production.
+- [x] Bellkeeper: an exit that works when its frame fails to load; stop swallowing the bridge error.
+- [x] Stop pickup tips replacing the current first-climb instruction.
+- [x] Web CI test pinning `shared/` fixture hashes and a `T` snapshot
+  (`tests/shared-parity.mjs`). Course geometry is seeded per run, so it is not pinned.
 
 ### 2. First-time players (both platforms)
 
@@ -71,6 +72,7 @@ passing.
 - [ ] Avatars, audio and named regions.
 - [ ] Fix the iOS Release soak watchdog failure.
 - [ ] Physical phone and tablet qualification.
+- [ ] Release app identity (bundle/application IDs, app name, start scene).
 - [ ] Apple Developer Program and Google Play Console accounts.
 - [ ] Store listings: name, description, screenshots, icon, age rating.
 
@@ -90,5 +92,6 @@ passing.
 - Accounts and cloud sync: a whole-save sync contract agreed by both platforms,
   then the parked account stack.
 - Monetization: one model from `docs/expedition.md`, after retention data.
+  Native digital goods must use App Store and Google Play billing with restore.
 - Settings: colourblind palette, key remapping, graphics quality; offline web play.
 - Code health: remove dead pre-Flow course branches after migrating saves they read.
