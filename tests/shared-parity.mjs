@@ -30,6 +30,13 @@ for (const [path, hash] of Object.entries(pinned)) {
   assert.equal(sha(readFileSync(new URL('../' + path, import.meta.url))), hash, `${path} changed; native mirrors it`);
 }
 assert.equal(sha(JSON.stringify(loadGame({production: true}).T)), T_SHA, 'T changed; native copies it by hand');
+const look = JSON.parse(readFileSync(new URL('../shared/expedition-presentation-v1.json', import.meta.url), 'utf8'));
+const {LOOK} = loadGame({production: true});
+assert.deepEqual(LOOK.tips, look.death_tips.tips, 'death tips differ from the shared presentation file');
+assert.deepEqual({band: LOOK.sky.band, blend: LOOK.sky.blend, top: LOOK.sky.top, middle: LOOK.sky.middle, bottom: LOOK.sky.bottom}, {band: look.sky.band_m, blend: look.sky.blend_m, top: look.sky.top, middle: look.sky.middle, bottom: look.sky.bottom}, 'sky bands differ from the shared presentation file');
+const {rule: _rule, ...haptics} = look.haptics_ms;
+assert.deepEqual(LOOK.haptics, haptics, 'haptic durations differ from the shared presentation file');
+assert.deepEqual(LOOK.flash, {color: look.perfect_flash.color, alpha: look.perfect_flash.alpha, seconds: look.perfect_flash.seconds}, 'perfect flash differs from the shared presentation file');
 const vectors = execFileSync(process.execPath, [fileURLToPath(new URL('../scripts/expedition-layout-vectors.mjs', import.meta.url))], {encoding: 'utf8', maxBuffer: 1 << 26});
 assert.equal(vectors, readFileSync(new URL('../shared/fixtures/expedition-layout-v2-vectors.json', import.meta.url), 'utf8'), 'layout v2 vectors no longer match the game; regenerate only with a new layout version');
 console.log(`PASS shared parity: ${Object.keys(pinned).length} mirrored files, T and the layout v2 vectors match`);

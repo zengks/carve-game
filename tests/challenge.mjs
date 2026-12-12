@@ -143,8 +143,10 @@ test('production records hide the Practice tab unless the browser holds older Pr
 test('Game Over says what ended the run and compares it with earlier Challenge runs',()=>{
  const local=new Map();let g=load({local});start(g);g.Journey.peak=1064;hit(g);hit(g);hit(g);
  const copy=()=>document.getElementById('challenge-result-copy').textContent;
- assert.match(copy(),/^(Fell|Hit spikes) in [A-Z ]+\. All 3 lives used\. First recorded climb\.$/);
- document.getElementById('challenge-retry').onclick();g.Journey.peak=564;hit(g);hit(g);hit(g);assert.match(copy(),/50 m short of your best \(100 m\)\.$/);
+ const tip=()=>g.LOOK.tips[g.Level.encounters.indexOf(g.Level.encounter(g.Player.y))];
+ assert.match(copy(),/^(Fell|Hit spikes) in [A-Z ]+\. All 3 lives used\. First recorded climb\. Tip: /);
+ assert.ok(copy().endsWith(' Tip: '+tip()),'Game Over ends with the tip for the stage where the run ended');
+ document.getElementById('challenge-retry').onclick();g.Journey.peak=564;hit(g);hit(g);hit(g);assert.match(copy(),/50 m short of your best \(100 m\)\. Tip: /);
  document.getElementById('challenge-retry').onclick();g.Journey.peak=1564;g.Journey.finish('banked');assert.match(copy(),/^Run banked with 3 lives left\. New best, 50 m above your previous 100 m\.$/);
 });
 console.log(`${passed} challenge checks passed`);
