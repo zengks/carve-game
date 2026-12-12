@@ -2748,9 +2748,10 @@
           const boss=BossEncounter.available()&&!BossEncounter.dismissed;
           const portalLabel = boss ? 'Bellkeeper · 300 m · E / tap' : cache ? (document.body.classList.contains('istouch') ? 'Relic cache' : 'Inspect relic cache · E') : camp ? 'Stop at camp · E / tap' : document.body.classList.contains('istouch') ? 'Enter rift' : 'Enter secret rift · E';
           if (portalButton.textContent !== portalLabel) portalButton.textContent = portalLabel;
-          show('portal-enter',Game.running && !Game.paused && (boss || cache || camp || !!this.nearest));
+          const learning=Game.lesson<4; // first-climb lessons: keep the screen to the coach and the pad
+          show('portal-enter',Game.running && !Game.paused && (boss || cache || camp || (!!this.nearest && !learning)));
           if(RELIC_TRIAL)document.getElementById('relic-loadout').textContent=`Relics · ${Relics.owned.length}/3`;
-          show('ability',Game.running); show('expedition-status',Game.running); show('contractline',Game.running);
+          show('ability',Game.running&&!learning); show('expedition-status',Game.running); show('contractline',Game.running);
         },
         openNearby(){if(BossEncounter.available()&&!BossEncounter.dismissed)return BossEncounter.open();if(Relics.availableRow()!==null)return Relics.open(true);if(Routes.beacon())return Routes.open();return this.enterPortal();},
         enterPortal() {
@@ -3325,6 +3326,7 @@
             const ready=this.flow>=T.SURGE_COST&&Player.surgeCD<=0;
             surge.textContent=ready?'SURGE · READY':'SURGE · 26 FLOW';
             surge.disabled=this.paused||Input.manualHeld()||!ready;
+            surge.classList.toggle('hidden',this.lesson<4);
             surge.setAttribute('aria-label',ready?'Surge ready · spend 26 Flow':'Surge needs 26 Flow · '+Math.floor(this.flow)+' available');
           }
           const combo = this.combo >= 2 && this.comboTimer > 0;
