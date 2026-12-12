@@ -82,6 +82,9 @@ passing.
   Game Over, a best-height line and NEW BEST popup, sky colour bands every 500 m,
   and a render-only flash plus vibration on PERFECT (Vibration setting where the
   browser supports it). Native mirrors the same file.
+- [x] Daily Climb and share text (`shared/expedition-daily-v1.json`): one course
+  per local calendar date, first finished run is the scored result, Copy result
+  on its end panel. Owner: confirm local date rather than UTC for the BC launch.
 
 - [x] Sound volume and reduced-motion settings (Controls dialog). Reduced motion
   follows the system setting until chosen; it removes particles and UI transitions
