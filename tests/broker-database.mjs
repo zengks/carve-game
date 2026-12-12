@@ -4,12 +4,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {randomBytes, createHash, randomUUID} from 'node:crypto';
 import pg from 'pg';
-import {generateKeyPair, exportJWK, exportPKCS8, createLocalJWKSet, SignJWT} from 'jose';
-import {createOidc} from '../server/oidc.mjs';
-import {createNativeBrokerHandler} from '../server/native-broker.mjs';
 import {createNativeDatabase} from '../server/native-database.mjs';
-import {createNativeFetchHandler} from '../server/native-vercel.mjs';
 import {createSyncEntry} from '../server/sync.mjs';
+import {devBrokerEnv, createDevBroker} from '../scripts/dev-broker.mjs';
 
 const url = process.env.CARVE_TEST_DATABASE_URL;
 if (!url) throw Error('Set CARVE_TEST_DATABASE_URL to a disposable test database');
@@ -19,31 +16,16 @@ await admin.query(readFileSync(new URL('../server/sync-schema.sql', import.meta.
 
 const secret = () => randomBytes(32).toString('base64url');
 const s256 = v => createHash('sha256').update(v).digest('base64url');
-const hash = v => createHash('sha256').update(v).digest('hex');
 const DAY = 86400000;
 let clock = Math.floor(Date.now() / 1000) * 1000, revokeOk = true;
-const revocations = [], codes = new Map(), run = randomUUID().slice(0, 8);
+const run = randomUUID().slice(0, 8);
 const subject = name => `synthetic-${name}-${run}`;
-const origin = 'https://broker.carve.example.test', broker_url = origin + '/native/authorize';
+const origin = 'https://broker.carve.example.test';
 const returns = {'test-ios': 'https://carve.example.test/ios/return', 'test-android': 'https://carve.example.test/android/return'};
-const rsa = await generateKeyPair('RS256'), jwk = {...await exportJWK(rsa.publicKey), kid: 'k', alg: 'RS256'};
-const env = {
-  CARVE_APP_ORIGIN: origin, CARVE_SESSION_SECRET: randomBytes(32).toString('hex'), CARVE_SHARED_DATABASE_URL: url,
-  CARVE_NATIVE_CLIENTS: JSON.stringify(Object.fromEntries(Object.entries(returns).map(([id, r]) => [id, {redirect_uri: r, broker_url}]))),
-  CARVE_GOOGLE_CLIENT_ID: 'google-web', CARVE_GOOGLE_CLIENT_SECRET: secret(),
-  CARVE_APPLE_SERVICE_ID: 'apple-service', CARVE_APPLE_TEAM_ID: 'TEAM', CARVE_APPLE_KEY_ID: 'k',
-  CARVE_APPLE_PRIVATE_KEY: await exportPKCS8((await generateKeyPair('ES256', {extractable: true})).privateKey),
-};
-const oidc = createOidc(env, {now: () => clock, keyResolvers: {apple: createLocalJWKSet({keys: [jwk]}), google: createLocalJWKSet({keys: [jwk]})},
-  transport: async (endpoint, init) => {
-    if (endpoint === 'https://appleid.apple.com/auth/revoke') { revocations.push(init.body.get('token')); return new Response(null, {status: revokeOk ? 200 : 400}); }
-    const item = codes.get(init.body.get('code'));
-    if (!item || item.used) return new Response('{}', {status: 400});
-    item.used = true;
-    return Response.json({id_token: item.token, refresh_token: 'provider-refresh-' + item.sub, access_token: 'provider-access'});
-  }});
+const env = await devBrokerEnv({databaseUrl: url, origin, clients: returns});
 const db = createNativeDatabase(url);
-const brokerFetch = createNativeFetchHandler(createNativeBrokerHandler({env, database: db, oidc, now: () => clock}));
+const dev = await createDevBroker({env, database: db, now: () => clock});
+const {brokerFetch, revocations} = dev;
 const sync = createSyncEntry(env, {now: () => clock});
 let checks = 0;
 const ok = (condition, message) => { assert(condition, message); checks++; };
@@ -60,26 +42,7 @@ async function begin(c, provider, intent) {
   assert.equal(r.result, 'pending', JSON.stringify(r));
   return {...r, verifier};
 }
-const cookiesOf = r => r.headers.getSetCookie().map(c => c.split(';')[0]).filter(c => !c.endsWith('='));
-// Plays the system browser: launch, provider consent, callback, and the app-link return.
-async function browser(flow, who, provider) {
-  const launch = await brokerFetch(new Request(flow.authorize_url.replace(broker_url, origin + '/native/authorize')));
-  assert.equal(launch.status, 303);
-  const jar = cookiesOf(launch), auth = new URL(launch.headers.get('location'));
-  const code = secret(), sub = subject(who);
-  codes.set(code, {sub, token: await new SignJWT({iss: provider === 'apple' ? 'https://appleid.apple.com' : 'https://accounts.google.com', aud: auth.searchParams.get('client_id'),
-    sub, nonce: auth.searchParams.get('nonce'), iat: clock / 1000, exp: clock / 1000 + 300}).setProtectedHeader({alg: 'RS256', kid: 'k'}).sign(rsa.privateKey)});
-  let done;
-  if (provider === 'apple') {
-    const posted = await brokerFetch(new Request(origin + '/api/native-broker/callback?provider=apple', {method: 'POST',
-      headers: {'content-type': 'application/x-www-form-urlencoded'}, body: new URLSearchParams({code, state: auth.searchParams.get('state')})}));
-    done = await brokerFetch(new Request(origin + '/api/native-broker/callback?provider=apple&finalize=1', {headers: {cookie: [...jar, ...cookiesOf(posted)].join('; ')}}));
-  } else {
-    done = await brokerFetch(new Request(origin + '/api/native-broker/callback?' + new URLSearchParams({provider, code, state: auth.searchParams.get('state')}), {headers: {cookie: jar.join('; ')}}));
-  }
-  if (done.status !== 303) return {status: done.status, ...await done.json()};
-  return {code: new URL(done.headers.get('location')).searchParams.get('code')};
-}
+const browser = (flow, who, provider) => dev.complete(flow.flow_id, subject(who), provider, {revokeFails: !revokeOk});
 const exchange = (c, flow, code) => call(c, 'exchange', {provider: flow.provider, intent: flow.intent, code, state: flow.state, verifier: flow.verifier});
 async function signIn(c, who, provider = 'google') {
   const flow = await begin(c, provider, 'signin'), r = await exchange(c, flow, (await browser(flow, who, provider)).code);
