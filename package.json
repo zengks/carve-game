@@ -7,10 +7,10 @@
   "scripts": {
     "start": "node scripts/serve.mjs",
     "sync:dev": "node scripts/sync-dev.mjs",
-    "test:database": "node tests/sync-database.mjs",
+    "test:database": "node tests/sync-database.mjs && node tests/broker-database.mjs",
     "dev": "node --watch scripts/serve.mjs",
     "check": "node tests/check-syntax.mjs && node --check src/lantern/game.mjs",
-    "test": "node tests/regression.mjs && node tests/recovery.mjs && node tests/build.mjs && node tests/smoke.mjs && node tests/expedition.mjs && node tests/challenge.mjs && node tests/one-thumb.mjs && node tests/expedition-reference.mjs && node tests/presentation.mjs && node tests/daily.mjs && node tests/stats.mjs && node tests/account-sync.mjs && node tests/sync-api.mjs && node tests/variety.mjs && node tests/previous-progress.mjs && node tests/relics.mjs && node tests/flow.mjs && node tests/mobile-handoff.mjs && node tests/terrain.mjs && node tests/avatars.mjs && node tests/terrain-release.mjs && node tests/lantern.mjs && node tests/lantern-input.mjs && node tests/bellkeeper.mjs && node tests/expedition-boss.mjs && node tests/expedition-boss-input.mjs && node tests/shared-parity.mjs && node tests/settings.mjs",
+    "test": "node tests/regression.mjs && node tests/recovery.mjs && node tests/build.mjs && node tests/smoke.mjs && node tests/expedition.mjs && node tests/challenge.mjs && node tests/one-thumb.mjs && node tests/expedition-reference.mjs && node tests/presentation.mjs && node tests/daily.mjs && node tests/stats.mjs && node tests/account-sync.mjs && node tests/sync-api.mjs && node tests/oidc.mjs && node tests/native-broker.mjs && node tests/variety.mjs && node tests/previous-progress.mjs && node tests/relics.mjs && node tests/flow.mjs && node tests/mobile-handoff.mjs && node tests/terrain.mjs && node tests/avatars.mjs && node tests/terrain-release.mjs && node tests/lantern.mjs && node tests/lantern-input.mjs && node tests/bellkeeper.mjs && node tests/expedition-boss.mjs && node tests/expedition-boss-input.mjs && node tests/shared-parity.mjs && node tests/settings.mjs",
     "build": "npm run check && npm test && node scripts/build.mjs"
   },
   "keywords": [
@@ -32,6 +32,7 @@
     "url": "https://github.com/zengks/carve-game.git"
   },
   "dependencies": {
+    "jose": "6.3.1",
     "pg": "8.23.1"
   }
 }
