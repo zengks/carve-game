@@ -1,0 +1,302 @@
+{
+  "web_commit": "c4dffb61dd5385f5e3760b5a4e02757100450f0c",
+  "records": {
+    "inputs": [
+      [
+        "first",
+        540,
+        180,
+        61
+      ],
+      [
+        "veteran",
+        820,
+        90,
+        47
+      ],
+      [
+        "score",
+        540,
+        250,
+        91
+      ],
+      [
+        "faster",
+        540,
+        250,
+        87
+      ],
+      [
+        "tie-second",
+        540,
+        250,
+        87
+      ],
+      [
+        "a",
+        120,
+        180,
+        23
+      ],
+      [
+        "b",
+        190,
+        140,
+        27
+      ],
+      [
+        "c",
+        17,
+        15,
+        16
+      ],
+      [
+        "d",
+        39,
+        40,
+        15
+      ],
+      [
+        "e",
+        72,
+        35,
+        18
+      ],
+      [
+        "f",
+        51,
+        16,
+        29
+      ],
+      [
+        "g",
+        260,
+        163,
+        35
+      ],
+      [
+        "spawn",
+        0,
+        0,
+        1
+      ]
+    ],
+    "firstRanks": [
+      "veteran",
+      "faster",
+      "tie-second",
+      "score",
+      "first",
+      "g",
+      "b",
+      "a",
+      "e",
+      "f"
+    ],
+    "active": {
+      "height": 700,
+      "score": 400,
+      "time": 51,
+      "rank": 2,
+      "row": "2. Climber — 700 m · 400 pts · 1 rift cleared · 1 thumb"
+    },
+    "banked": [
+      {
+        "id": "current",
+        "height": 850,
+        "score": 400,
+        "time": 72,
+        "outcome": "banked"
+      },
+      {
+        "id": "veteran",
+        "height": 820,
+        "score": 90,
+        "time": 47,
+        "outcome": "banked"
+      },
+      {
+        "id": "faster",
+        "height": 540,
+        "score": 250,
+        "time": 87,
+        "outcome": "banked"
+      },
+      {
+        "id": "tie-second",
+        "height": 540,
+        "score": 250,
+        "time": 87,
+        "outcome": "banked"
+      },
+      {
+        "id": "score",
+        "height": 540,
+        "score": 250,
+        "time": 91,
+        "outcome": "banked"
+      },
+      {
+        "id": "first",
+        "height": 540,
+        "score": 180,
+        "time": 61,
+        "outcome": "banked"
+      },
+      {
+        "id": "g",
+        "height": 260,
+        "score": 163,
+        "time": 35,
+        "outcome": "banked"
+      },
+      {
+        "id": "b",
+        "height": 190,
+        "score": 140,
+        "time": 27,
+        "outcome": "banked"
+      },
+      {
+        "id": "a",
+        "height": 120,
+        "score": 180,
+        "time": 23,
+        "outcome": "banked"
+      },
+      {
+        "id": "e",
+        "height": 72,
+        "score": 35,
+        "time": 18,
+        "outcome": "banked"
+      }
+    ],
+    "best": 850
+  },
+  "skills": {
+    "pulse": {
+      "copy": {
+        "title": "Rocket Pulse",
+        "text": "Launch upward from your current position. Needs 14 recharge points after use. Fresh catches restore 1–3 points, shards 1, directional rings 4. Waiting does not recharge. An upward impulse from your current position; keep steering to find the next catch."
+      },
+      "initial": {
+        "paused": false,
+        "x": 450,
+        "y": 62,
+        "vy": 0,
+        "time": 0.06666666666666667,
+        "cooldown": 0,
+        "wingTime": 0,
+        "lessons": []
+      },
+      "firstConfirm": {
+        "paused": false,
+        "x": 450,
+        "y": 62,
+        "vy": 1450,
+        "time": 0.06666666666666667,
+        "cooldown": 14,
+        "wingTime": 0,
+        "lessons": [
+          "pulse"
+        ]
+      },
+      "actualUse": {
+        "paused": false,
+        "x": 450,
+        "y": 62,
+        "vy": 1450,
+        "time": 0.06666666666666667,
+        "cooldown": 14,
+        "wingTime": 0,
+        "lessons": [
+          "pulse"
+        ]
+      },
+      "coldPause": true
+    },
+    "wing": {
+      "copy": {
+        "title": "Windwing",
+        "text": "Launch and float with light gravity for eight seconds. Needs 24 recharge points after use. Fresh catches restore 1–3 points, shards 1, directional rings 4. Waiting does not recharge. After the launch you can steer with lighter gravity for eight seconds."
+      },
+      "initial": {
+        "paused": false,
+        "x": 450,
+        "y": 62,
+        "vy": 0,
+        "time": 0.06666666666666667,
+        "cooldown": 0,
+        "wingTime": 0,
+        "lessons": []
+      },
+      "firstConfirm": {
+        "paused": false,
+        "x": 450,
+        "y": 62,
+        "vy": 950,
+        "time": 0.06666666666666667,
+        "cooldown": 24,
+        "wingTime": 8,
+        "lessons": [
+          "wing"
+        ]
+      },
+      "actualUse": {
+        "paused": false,
+        "x": 450,
+        "y": 62,
+        "vy": 950,
+        "time": 0.06666666666666667,
+        "cooldown": 24,
+        "wingTime": 8,
+        "lessons": [
+          "wing"
+        ]
+      },
+      "coldPause": true
+    },
+    "hook": {
+      "copy": {
+        "title": "Skyhook",
+        "text": "Zip to a higher safe ledge in reach. Needs 18 recharge points after use. Fresh catches restore 1–3 points, shards 1, directional rings 4. Waiting does not recharge. Requires a safe higher ledge in reach; it will not spend the activation when no ledge is available."
+      },
+      "initial": {
+        "paused": false,
+        "x": 450,
+        "y": 62,
+        "vy": 0,
+        "time": 0.06666666666666667,
+        "cooldown": 0,
+        "wingTime": 0,
+        "lessons": []
+      },
+      "firstConfirm": {
+        "paused": false,
+        "x": 10000,
+        "y": 62,
+        "vy": 0,
+        "time": 0.06666666666666667,
+        "cooldown": 0,
+        "wingTime": 0,
+        "lessons": [
+          "hook"
+        ]
+      },
+      "actualUse": {
+        "paused": false,
+        "x": 198,
+        "y": 1001,
+        "vy": 0,
+        "time": 0.06666666666666667,
+        "cooldown": 18,
+        "wingTime": 0,
+        "lessons": [
+          "hook"
+        ]
+      },
+      "coldPause": true
+    }
+  }
+}

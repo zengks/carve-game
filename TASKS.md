@@ -1,205 +1,97 @@
-# CARVE continuous improvement
+# CARVE roadmap to publication
 
-## Active preview: Expedition milestone bosses — 2026-11-14
+Updated 2026-12-11. Goal: publish CARVE 1.0 on the web, the App Store and
+Google Play as the same game. Web (`carve-game`) and native (`carve-mobile`)
+share rules and data through `shared/`. Earlier milestone notes are in git
+history (`git log -- TASKS.md`) and in `docs/`.
 
-The user corrected the product direction: Expedition is the only game entry.
-Lantern Reach is no longer a separate selectable mode. Branch
-`codex/expedition-bellkeeper` starts from production `8a5c261`; do not merge or
-change production during this milestone.
+## Where things stand
 
-- [x] Agree on optional 300 m entry, frozen parent state, one attempt, readable receipt and exact-ledge return.
-- [x] Reuse Bellkeeper rules 2 and one-/two-thumb controls inside Expedition.
-- [x] Preserve legacy saves; redirect the old Lantern route to Expedition.
-- [x] Test accepted-attempt reload, blocked saving, duplicate claims, final-life loss and withdrawal.
-- [x] Verify desktop/phone preview and Node 24/26 checks; record synthetic vs manual evidence limits.
-- [x] Manually climb from ground past 300 m using one-thumb controls, win Bellkeeper and continue from the entry ledge on the hosted preview. Reached 417 m; boss cleared with one encounter life left. Pauses used; physical-device/new-player qualification remains open.
-- [ ] Native prerequisite: port real Expedition terrain/lives/wallet/skills/contracts before integrating the encounter. Do not rename the finite Lantern QA course to Expedition.
+- Released on web: Endless Expedition with Living Terrain and Flow, three-life
+  Challenge, skills (Rocket Pulse, Wing, Skyhook), secret rifts, camps and
+  contracts, Bellkeeper at 300 m, six climbers, local top-10 records.
+- Native: Expedition and Bellkeeper merged into `carve-mobile` main (PR #55),
+  matching web at `c4dffb6`. Missing natively: avatars, audio, named regions.
+- Not yet done anywhere: observed new-player sessions, physical-device
+  qualification, store accounts, privacy policy.
 
-Shared acceptance vectors: `shared/fixtures/expedition-bellkeeper-v1.json`.
-Mobile plan checkpoint: `codex/expedition-native-parity-plan` at `ec370bb` (canonical outcome fixture mirrored).
-Both platforms retain all old app/save data. Mobile prompts/payments stay off.
-See `docs/expedition-bellkeeper.md` for the current contract and evidence.
+## Launch scope (proposed)
 
+1.0 ships free, guest-only, with local saves and records. Accounts, cloud sync
+and monetization come after launch, once real players show retention. This
+keeps the store review surface small (no sign-in, no purchases, no data leaving
+the device). Owner to confirm.
 
-## Browser release: first-climb guidance — 2026-11-14
+## Parity rule
 
-Branch `codex/first-climb-guidance` starts from released `853d876`.
-Coordinate the `lantern-coaching-1` presentation contract with mobile; retain
-Lantern rules 1, Bellkeeper rules 2 and all existing saves unchanged.
+Changes to physics, course geometry, progression or save meaning are
+cross-platform: bump the version ID, keep the previous version readable, update
+`shared/` fixtures and tell `carve-mobile` what to mirror. Input-only and
+presentation-only changes stay on one platform but must keep shared vectors
+passing.
 
-- [x] Replace conflicting EARLY-release advice with state-based hold/release/catch cues.
-- [x] Add shared boundary/priority cases; explain optional lanterns, pause controls and recovery destination.
-- [x] Verify browser preview at desktop/phone sizes and native iOS/Android adapters.
-- [ ] Record new-player understanding and replay-interest evidence when available.
+## Launch blockers
 
-The user subsequently authorized the browser release: PR27 merged at `e57a065`.
-Live verification found a first-frame keyboard press issue; the focused
-`codex/keyboard-fresh-press` follow-up adds fresh-key and stale-repeat regression
-coverage before release. Native changes remain unmerged. Mobile download
-prompts, payments and unfinished shared-storage releases stay disabled.
+### 1. Consolidate (web)
 
-## Browser Lantern Reach and Bellkeeper release — 2026-11-14
+- [ ] Owner confirms the branch decisions below; then delete merged branches and
+  park the account stack.
+  - Already released through PRs, safe to delete: `expedition-bellkeeper` (#29),
+    `keyboard-fresh-press` (#28), `first-climb-guidance` (#27),
+    `release-bellkeeper` (#26), and their unreleased bases `bellkeeper-preview`,
+    `common-playable-slice`.
+  - Merge for launch: `expedition-reference-vectors` (parity test vectors only).
+  - Park until after launch (accounts, storage, monetization stack):
+    `shared-storage-foundation` (#17), `hosted-environments` (#18),
+    `staging-signin-setup` (#19), `protected-android-auth` (#20),
+    `stripe-coordination-plan` (#21), `supporter-showroom` (#23),
+    `guest-score-onboarding` (#25), `protected-staging-reader`,
+    `expedition-staging-readiness`, `expedition-score-sync`.
+- [ ] Commit or delete `staging-auth/` build output (deployed code not in git).
+- [x] Gate `?relics=1` behind `TESTING`; it enables an unfinished experiment in production.
+- [x] Bellkeeper: an exit that works when its frame fails to load; stop swallowing the bridge error.
+- [x] Stop pickup tips replacing the current first-climb instruction.
+- [x] Web CI test pinning `shared/` fixture hashes and a `T` snapshot
+  (`tests/shared-parity.mjs`). Course geometry is seeded per run, so it is not pinned.
 
-The user authorized the tested browser gameplay release to main. Release branch
-`codex/release-bellkeeper` carries the shared climb, optional tuned boss, local
-saves and controls from `codex/bellkeeper-preview`. It starts from current main
-so the released terrain, avatars and existing save handling remain intact.
-Historical release: the course was available at `/lantern/` through the game menu; the active preview above retires that separate entry. Unfinished
-account/storage/music work stays on its existing draft branches; native PR46
-remains unmerged. Mobile download prompts and payments remain disabled.
+### 2. First-time players (both platforms)
 
-The user requests continued useful work without routine approval prompts. Keep
-meaningful checkpoints, coordinate directly with the mobile chat and continue to
-the next evidence-based task rather than treating a checkpoint as a new decision
-for the user. Preserve all existing data and virtual devices. Device testing is
-Android-emulator/iOS-simulator only; do not require phone unlocks or user input.
+- [ ] Observe 5–8 unfamiliar players on web and phone; fix what blocks them.
+- [ ] Simplify the first screen (coach text, rift prompt and skill card compete).
+- [ ] Decide Bellkeeper physics: keep its own (gravity 880, wider timing window)
+  and signal the change, or adopt Expedition's (a versioned shared change).
 
-## Release: Living Terrain and avatars — 2026-11-02
+### 3. Minimum polish
 
-User authorized merge of PR22 and Vercel production deployment after checks.
+- [ ] Sound volume and reduced-motion settings (shake, glow).
+- [ ] Profile frame times on a low-end phone; fix hitches (per-second save
+  writes, `shadowBlur`, per-sound buffer allocation are the suspects).
 
-- [x] Correct the preview-only terrain gate: public root always uses the new course.
-- [x] Preserve old Flow saves/records, explicit progress carry, current-wallet priority and testing save isolation.
-- [x] Pass full local production build plus nine actual compiled-artifact release checks.
-- [x] Inspect the compiled public browser build with new art/avatar and Challenge-only selection.
-- [x] Verify release code Node 24/26 CI and final branch preview.
-- Release execution receipt (merge SHA, production Ready and live desktop/mobile
-  checks) is maintained in [PR22](https://github.com/zengks/carve-game/pull/22).
-  The mobile download prompt stays disabled.
+### 4. Native parity and release (`carve-mobile`)
 
-## Preview continuation: selectable climbers — 2026-11-02
+- [ ] Avatars, audio and named regions.
+- [ ] Fix the iOS Release soak watchdog failure.
+- [ ] Physical phone and tablet qualification.
+- [ ] Release app identity (bundle/application IDs, app name, start scene).
+- [ ] Apple Developer Program and Google Play Console accounts.
+- [ ] Store listings: name, description, screenshots, icon, age rating.
 
-Same `codex/living-platforms` / draft PR22; [avatar contract](docs/avatars.md).
+### 5. Legal and publishing
 
-- [x] Replace the blank capsule with six original themed character silhouettes.
-- [x] Add a pre-start portrait picker, explicit confirm/cancel and keyboard access.
-- [x] Persist preferences and bind active-run/result appearance without physics changes.
-- [x] Preserve legacy saves, pending imports, wallet updates and blocked-storage play.
-- [x] Check browser sizes, selection/cancel, keyboard and reload; full build and Node 24/26 CI pass.
-- [x] Share stable IDs, art source and scoped evidence with mobile; native sync/port remains separate.
+- [ ] Privacy policy URL (check each store's current requirement; plan on
+  needing one even with no data collection) and matching App Store privacy label / Play data-safety form.
+- [ ] Web 1.0 release from `main`; then BC (Canada) soft launch on iOS and Android.
+- [ ] Privacy-respecting retention measurement with success and stop criteria
+  set before launch.
 
-## Preview milestone: Living Terrain — 2026-11-02
+## After launch
 
-Branch `codex/living-platforms`, entry `/?terrain=1`; [design and acceptance](docs/living-terrain.md).
-
-- [x] Research official platformer references and design original themed objects.
-- [x] Add distinct garden, kite, crystal, cistern, observatory, mushroom and camp art.
-- [x] Add optional cloud ferries, cracked shelves and precision bells with readable cues.
-- [x] Isolate experimental profiles/results/runs and persist transient surface state.
-- [x] Preserve stable main-route geometry; six seeded no-skill scripted climbs reach 1,000 m.
-- [x] Verify real browser rendering/input/reload in desktop, portrait and landscape.
-- [x] Pass full Node 24/26 checks and verify branch deployment; main/live remain unchanged.
-- [x] Share exact contracts/evidence and incorporate mobile review; native port and player-fun evaluation remain separate.
-
-## Active web milestone: camera, reading flow and route decisions
-
-Branch `codex/flow-and-encounters`, preview entry `/?flow=1`. See
-[Flow course design and verification](docs/flow-course.md).
-
-- [x] Remove camera center switching, speed/section zoom and impact shake.
-- [x] Add readable settled rift receipts and guarded eased return travel.
-- [x] Add skill consent, Journal and read-only camp planning.
-- [x] Enforce public three-life play; keep unlimited lives in test builds only.
-- [x] Add movement recharge, directional rings, camp contracts/repairs and
-  repeating encounter families; preserve released course records and saves.
-- [x] Cover invariants and 1,000 m reachability in simulation; complete both
-  mini-games through browser UI and inspect the compiled public life gate.
-- [x] Complete extended one-thumb browser UI play: 1,523 m, all skills/Surge,
-  all three contracts, repairs, mirror vault and reload; preserve the paused run.
-- [x] Repair camp access, overlapping rifts, reward readability, upper-route
-  pickups, Overdrive touch activation and checkpoint camera travel.
-- [ ] Qualify device frame times and continuous charged aiming; evaluate route
-  balance and return intent with players.
-- [x] Preview reviewed and production release authorized; public root selects
-  Flow, with explicit prior-progress import and download prompts disabled.
-- [ ] Next planning milestone: agree the shared desktop/mobile identity, results,
-  unlocks and currency contract before implementing hosted sync. Preserve local
-  guest play; keep active-run handoff and incompatible records separate.
-
-## Released prior milestone: optional relic comparison
-
-- [x] Keep the released varied route as the comparison baseline.
-- [x] Define a small preview-only trial with separate browser profile/run records.
-- [x] Add three optional safe-rest caches with deterministic three-choice offers,
-  max three distinct passive relics and a visible equipped-effects summary.
-- [x] Add bounded collection/skill/exploration effects without changing movement,
-  charge/Flow/life rules or requiring a relic for ordinary progress.
-- [x] Preserve saved offers, selected effects and one-time reward claims through
-  refresh/recovery; bank/Game Over starts a fresh loadout only on a new run.
-- [x] Verify both control layouts, safe offer input/clock handling, both rifts,
-  skill/reward idempotency, data isolation and good-release route reachability.
-- [x] Publish only a branch preview and perform browser interaction checks. Keep
-  it separate from the live game; record player-fun/retention evidence as open.
-
-Checkpoint: draft PR #14, gameplay commit `7105f5b`; all Node 24/26 push and PR
-checks pass, and its Vercel preview is Ready. Deployed touch play reached the
-143 m cache, preserved choices through refresh and returned directly on Skip.
-Local UI testing separately verified equipping Resonance and both control schemes.
-See `docs/relic-trial.md` for limits and the result contract.
-The later deployed touch run reached the third cache at 419 m, equipped Rescue
-Seal, traversed all five sections with normally unlocked skills and reached
-714 m. Refresh retained 714 m / 120 bounty / 225.1 s and the relic. The second
-cache and a no-skill manual route were still open at that checkpoint; the Skyhook
-cooldown-wait route is a concrete repetition concern for the next comparison.
-Follow-up local UI play has now visited all three caches in the same run, using
-one- and two-thumb layouts plus normally earned skills. The second offer survived
-refresh and excluded Resonance; the third excluded both owned relics. Collector
-and Springfinder completed a three-item loadout that survived refresh at 419 m.
-All three skills have now been used in this UI run. At that checkpoint, the
-exclusively one-thumb wide Wind Gap crossing and a no-skill manual route remained
-open. A subsequent one-thumb-only run has reached the 281 m cache using normal
-skills: previously unlocked Skyhook reached the left 279 m ledge, then a charged
-jump followed by delayed Rocket Pulse landed on the cache. No relic, keyboard
-or two-thumb control was used in that focused run. This closes a skill-assisted
-one-thumb access case, not the no-skill CARVE route or physical ergonomics gate.
-The same run subsequently banked a highest 813 m with all three relics, two
-cleared rifts and 170 bounty; menu recovery and Records retained it. The spring
-bonus was hard to distinguish and could be hidden by a simultaneous contract.
-Preview feedback now names the granted relic payout and retains that explanation
-while still paying contracts; 22 relic checks and the full build pass locally.
-
-The mobile chat reports its First Ascent tablet/window/local-save milestone
-merged in mobile PR #38, main `785ddfad10298ad75f5f68a3bcc5b698328bda9a`:
-127 Android tablet assertions, 119 iPad/iOS 26.5 assertions, 94 engine assertions
-and 19 host checks. This is reported simulator/emulator evidence, not physical
-device qualification or a web-gameplay change. All prior devices/data are kept.
-OS-delivered one-thumb gesture verification is now reported merged in mobile
-PR #39, main `3242cf6aa80a57def30d820f49ca0a50df92b17b`: Android shell and public
-XCTest coordinate gestures verified outside-pad release, pause, exact saved
-run/clock recovery in a new OS process and fresh input. Physical p95, ergonomics
-and multi-pointer qualification remain open. The mobile chat now owns a bounded
-interruption/cancellation follow-up on its task targets with separate app IDs.
-Web does not operate those shared virtual devices.
-Android cancellation is subsequently reported merged in mobile PR #40, main
-`75b6b7c36dcd9424c80f1a9f5e1afcfe5fb9e1bb`: a delivered OS CANCEL cleared charge
-and ownership, paused without a launch and retained the saved 400 ms clock;
-fresh input after Resume launched once. This does not close iOS cancellation
-or physical-device gates. No native gameplay rules changed.
-Shared native endless/relic implementation remains a later task. Portable fixed
-offer/provenance vectors now live in `tests/fixtures/relic-trial-v1.json`; native
-consumption is deferred, with no shared leaderboard or wallet compatibility claim.
-The income-capability roadmap remains in `docs/expedition.md`; no live billing or
-advertising is included in this gameplay trial.
-
-## Queued after this milestone
-
-1. Review the completed no-skill one-thumb Practice opening: the retained UI run
-   caught Observatory's final rest rail, crossed into Endless Frontier and is
-   preserved near 748 m. This used pauses, ordinary springs and checkpoint/fresh
-   catches; uninterrupted/Challenge/physical-device qualification remains open.
-   Fixed stale expiry, silent Practice recovery and unclear opening-completion
-   feedback; see `docs/relic-trial.md` for the route and input-delivery limits.
-   One-thumb skill access to the cache was separately verified and the mixed-touch
-   route visited all three caches.
-   The 1,000 m automated climbs establish reachability only. Review whether
-   choices create interesting route decisions before adding bounty-only effects.
-2. Review trial findings and the mirrored native compatibility evidence; fix
-   concrete usability or correctness failures before expanding content.
-3. Extend the agreed relic offer/result fixtures into a minimal shared movement
-   contract when both repos adopt the same course. Preserve existing provenance;
-   First Ascent and the web relic trial remain separate rulesets.
-   In particular, resolve direction semantics: web ground release reverses with
-   negative horizontal drag; qualified native First Ascent bends aim while
-   keeping the initial launch facing right. Do not silently copy tuning numbers
-   or mix records until this product-rule difference is deliberately reconciled.
-4. Develop the next local gameplay comparison based on what the trial reveals.
+- Content depth: a segment library so the course stops repeating every ~690 m,
+  more milestone encounters (e.g. 600 m, 900 m), long-term goals (cosmetic
+  unlocks, achievements, daily seeded climb), music from the preview auditions.
+- Accounts and cloud sync: a whole-save sync contract agreed by both platforms,
+  then the parked account stack.
+- Monetization: one model from `docs/expedition.md`, after retention data.
+  Native digital goods must use App Store and Google Play billing with restore.
+- Settings: colourblind palette, key remapping, graphics quality; offline web play.
+- Code health: remove dead pre-Flow course branches after migrating saves they read.
