@@ -41,6 +41,14 @@ In Google Cloud Console:
 Play Console → your app → **App integrity** (app signing section; menu names change over time): copy the **SHA-256** of the
 app signing key. Add the upload key's SHA-256 too if sideloaded test builds must sign in.
 
+## 4b. Native app builds (no secrets)
+1. Xcode needs nothing new beyond step 2.1. Automatic signing for `com.zengks.carve` picks up Associated Domains once it's enabled on the App ID. If Xcode asks to regenerate the provisioning profile, let it.
+2. Tell us `<S>` (later `<D>`) and your Team ID. Neither is a secret. We build staging apps that use `https://<S>` with the client aliases `carve-staging-ios-v1` and `carve-staging-android-v1`, and the entitlement `webcredentials:<S>` plus `applinks:<S>`. Store builds use `<D>`, `carve-ios-v1` and `carve-android-v1`.
+3. Sign-in appears only on iOS 17.4 and later. Older iPhones keep guest play with local progress.
+4. Android needs nothing beyond step 4. If a test build signs with a key other than Play's app signing key, add that key's SHA-256 to `CARVE_ANDROID_CERT_SHA256`.
+
+Step 7 is where we check that Apple and Android accept the association files. Native covers the iOS simulator and the Android emulator; physical-device checks stay the owner's.
+
 ## 5. Vercel environment variables
 Project → Settings → Environment Variables. For staging, scope them to **Preview** and the `staging`
 branch. Mark the secrets **Sensitive**.
