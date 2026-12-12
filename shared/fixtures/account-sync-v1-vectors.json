@@ -453,6 +453,87 @@
    }
   },
   {
+   "name": "a retried record with its keys in another order is the same record",
+   "pushes": [
+    [
+     {
+      "kind": "record",
+      "record": {
+       "run_id": "web-9",
+       "mode": "challenge",
+       "outcome": "banked",
+       "height": 50,
+       "score": 100,
+       "seconds": 60,
+       "lives": 1
+      }
+     }
+    ],
+    [
+     {
+      "kind": "record",
+      "record": {
+       "lives": 1,
+       "seconds": 60,
+       "score": 100,
+       "height": 50,
+       "outcome": "banked",
+       "mode": "challenge",
+       "run_id": "web-9"
+      }
+     }
+    ]
+   ],
+   "results": [
+    {
+     "rejected": [],
+     "revision": 1
+    },
+    {
+     "rejected": [],
+     "revision": 1
+    }
+   ],
+   "final": {
+    "revision": 1,
+    "balance": 0,
+    "records": [
+     {
+      "run_id": "web-9",
+      "mode": "challenge",
+      "outcome": "banked",
+      "height": 50,
+      "score": 100,
+      "seconds": 60,
+      "lives": 1
+     }
+    ],
+    "bests": {
+     "challenge": 50,
+     "practice": 0
+    },
+    "unlocked": [
+     "pulse"
+    ],
+    "equipped": {
+     "skill": "pulse",
+     "at": 0
+    },
+    "lessons": [],
+    "profile": {
+     "avatar": {
+      "value": null,
+      "at": 0
+     },
+     "name": {
+      "value": null,
+      "at": 0
+     }
+    },
+    "daily": null
+   }
+  },
+  {
    "name": "0 m records are refused as unranked and never push a real climb out",
    "pushes": [
     [

@@ -34,6 +34,10 @@ merge('active records never sync, and records keep the top 10 per mode', [
   assert.equal(s.records[0].run_id, 'r11');
   assert.equal(s.bests.challenge, 21); assert.equal(s.bests.practice, 7);
 });
+merge('a retried record with its keys in another order is the same record', [
+  [{kind: 'record', record: rec('web-9', 50)}],
+  [{kind: 'record', record: Object.fromEntries(Object.entries(rec('web-9', 50)).reverse())}],
+], (s, r) => { assert.deepEqual(r[1].rejected, []); assert.equal(s.records.length, 1); });
 merge('0 m records are refused as unranked and never push a real climb out', [
   [{kind: 'record', record: rec('zero', 0)}, {kind: 'record', record: rec('real', 1)}],
 ], (s, r) => {
