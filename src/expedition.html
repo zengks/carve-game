@@ -771,7 +771,7 @@
       <div class="rift-body"><h2 id="controls-title">Choose your controls</h2>
       <div class="control-options"><button class="btn ghost" id="controls-one" aria-pressed="false">One thumb</button><button class="btn ghost" id="controls-two" aria-pressed="false">Two thumbs</button><button class="btn ghost" id="controls-keyboard" aria-pressed="true">Keyboard</button></div>
       <div class="control-options"><button class="btn ghost" id="controls-left" aria-pressed="false">Left hand</button><button class="btn ghost" id="controls-right" aria-pressed="true">Right hand</button></div>
-      <div class="control-options"><label for="volume">Sound volume</label><input type="range" id="volume" min="0" max="100" step="5" value="100"><button class="btn ghost" id="controls-motion" aria-pressed="false">Reduce motion</button></div>
+      <div class="control-options"><label for="volume">Sound volume</label><input type="range" id="volume" min="0" max="100" step="5" value="100"><button class="btn ghost" id="controls-motion" aria-pressed="false">Reduce motion</button><button class="btn ghost hidden" id="controls-vibration" aria-pressed="true">Vibration</button></div>
       <p>One thumb: hold to catch or charge, drag to steer, release to launch. Press again for each catch. On a platform, hold and release to jump.</p>
       <p>Two thumbs: steer with the left, hold/release CARVE with the right. JUMP is also available. Touch grips stay still until release; holding too long slips. Use skills and Surge between launches.</p>
       <p>Handedness moves the one-thumb pad and action buttons. Settings stay on this device. Changes during a run leave it paused until you choose Resume.</p></div>
@@ -885,7 +885,7 @@
       const MEMORY_PREVIEW = FLOW_TRIAL ? 3.2 : 2.5;
       const RELIC_TRIAL = TESTING && typeof location !== 'undefined' && new URLSearchParams(location.search).get('relics') === '1';
       const CONTROL_KEY = LIVING_PLATFORMS ? 'carve.terrain.controls.v1' : FLOW_TRIAL ? 'carve.flow.controls.v1' : RELIC_TRIAL ? 'carve.relic-trial.controls.v1' : 'carve.controls.v1';
-      const VOLUME_KEY = 'carve.audio.volume.v1', MOTION_KEY = 'carve.motion.reduced.v1';
+      const VOLUME_KEY = 'carve.audio.volume.v1', MOTION_KEY = 'carve.motion.reduced.v1', VIBRATION_KEY = 'carve.vibration.v1';
       const AUDIO_KEY = LIVING_PLATFORMS ? 'carve.terrain.audio.v1' : FLOW_TRIAL ? 'carve.flow.muted.v1' : RELIC_TRIAL ? 'carve.relic-trial.muted' : 'carve.expedition.muted';
       /* ============================================================================
    CARVE — a momentum / "drift-as-grip" vertical climber.
@@ -1139,13 +1139,16 @@
           s.start(t);
         },
         jump() {
+          Haptics.pulse("jump");
           this.tone(420, 0.12, "square", 0.18, 720);
         },
         latch() {
+          Haptics.pulse("latch");
           this.noise(0.12, 0.12);
           this.tone(180, 0.1, "sawtooth", 0.12, 260);
         },
         perfect(combo) {
+          Haptics.pulse("perfect");
           const base = 620 + Math.min(12, combo) * 55;
           this.tone(base, 0.18, "triangle", 0.32, base * 1.5);
           this.tone(base * 2, 0.16, "sine", 0.16);
@@ -1157,6 +1160,7 @@
           this.tone(300, 0.1, "sine", 0.14, 340);
         },
         slip() {
+          Haptics.pulse("slip");
           this.tone(220, 0.22, "sawtooth", 0.2, 90);
           this.noise(0.18, 0.15);
         },
@@ -1164,6 +1168,7 @@
           this.tone(300, 0.25, "square", 0.22, 900);
         },
         land() {
+          Haptics.pulse("land");
           this.noise(0.06, 0.1);
         },
       };
@@ -1833,6 +1838,7 @@
           const tier = Game.tier();
           if (q.n === "perfect") {
             Sfx.perfect(Game.combo);
+            if (!Game.reducedMotion) Game.flashAt = performance.now();
             Cam.kick(0.5);
             Particles.burst(
               this.x + this.w / 2,
@@ -2518,7 +2524,8 @@
           const best = Profile.bestFor(this.mode), was = Math.floor((this.peak - 64) / 10);
           this.peak = Math.max(this.peak,Player.y);
           // The peak only rises, so this fires once per run; a resumed run already above best stays quiet.
-          if (best > 0 && was <= best && Math.floor((this.peak - 64) / 10) > best) { this.notify(`NEW BEST · above your ${best} m`, true); Game.popup('NEW BEST', Player.x + Player.w / 2, Player.y + Player.h + 40, '#ffcf4d'); }
+          // A popup and journal line, not a notice: notice timing is part of the shared reference vectors.
+          if (best > 0 && was <= best && Math.floor((this.peak - 64) / 10) > best) { Journal.log(`NEW BEST · above your ${best} m`); Game.popup('NEW BEST', Player.x + Player.w / 2, Player.y + Player.h + 40, '#ffcf4d'); }
           if (cleared) this.notify('OBSERVATORY CLEARED · five sections complete · keep climbing in Endless Frontier');
         },
         init() {
@@ -3102,6 +3109,7 @@
         combo: 0,
         bestChain: 0,
         perfects: 0,
+        flashAt: null,
         time: 0,
         best: 0,
         popups: [],
@@ -3374,10 +3382,10 @@
           const tier = this.tier(),
             warm = tier / 5;
           // sky
-          const g = ctx.createLinearGradient(0, 0, 0, H);
-          g.addColorStop(0, mix("#0a1130", "#2a0d2e", warm));
-          g.addColorStop(0.55, mix("#070a18", "#1a0820", warm));
-          g.addColorStop(1, "#04060f");
+          const g = ctx.createLinearGradient(0, 0, 0, H), m = Math.max(0, (Cam.y - 64) / 10);
+          g.addColorStop(0, mix(this.skyAt(LOOK.sky.top, m), "#2a0d2e", warm));
+          g.addColorStop(0.55, mix(this.skyAt(LOOK.sky.middle, m), "#1a0820", warm));
+          g.addColorStop(1, LOOK.sky.bottom);
           ctx.fillStyle = g;
           ctx.fillRect(0, 0, W, H);
           this.stars(ctx, W, H, warm);
@@ -3437,6 +3445,15 @@
           ctx.globalAlpha = 1;
           ctx.shadowBlur = 0;
           ctx.restore();
+          // Render-only flash after a rewarded PERFECT; the sim never waits for it.
+          const flash = this.flashAt === null ? 0 : LOOK.flash.alpha * (1 - (performance.now() - this.flashAt) / 1000 / LOOK.flash.seconds);
+          if (flash > 0) { ctx.globalAlpha = flash; ctx.fillStyle = LOOK.flash.color; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; } else this.flashAt = null;
+        },
+        // Sky colour for a height band (shared/expedition-presentation-v1.json), blending into the next band.
+        skyAt(list, m) {
+          const { band, blend } = LOOK.sky, i = Math.floor(m / band), t = clamp((m - (i + 1) * band + blend) / blend, 0, 1);
+          const A = hex2rgb(list[i % list.length]), B = hex2rgb(list[(i + 1) % list.length]);
+          return "#" + A.map((a, k) => Math.round(lerp(a, B[k], t)).toString(16).padStart(2, "0")).join("");
         },
         drawBest(ctx, span) {
           const best = this.running ? Profile.bestFor(Journey.mode) : 0, y = best * 10 + 64;
@@ -3655,6 +3672,11 @@
           const savedMotion = stored(MOTION_KEY);
           this.setReducedMotion(savedMotion === null ? matchMedia("(prefers-reduced-motion: reduce)").matches : savedMotion === "true", false);
           motion.onclick = () => this.setReducedMotion(!Particles.off);
+          const vibration = document.getElementById("controls-vibration");
+          const setVibration = on => { Haptics.on = on; vibration.setAttribute("aria-pressed", String(on)); };
+          setVibration(stored(VIBRATION_KEY) !== "false");
+          show("controls-vibration", typeof navigator.vibrate === "function"); // no browser vibration on iPhone; native covers it
+          vibration.onclick = () => { setVibration(!Haptics.on); keep(VIBRATION_KEY, String(Haptics.on)); if (Haptics.on) Haptics.pulse("perfect"); };
           document.getElementById("play").onclick = () => {
             if (PreviousProgress.pending) { PreviousProgress.open(); return; }
             Sfx.resume();
