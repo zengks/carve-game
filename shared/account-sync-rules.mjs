@@ -30,6 +30,7 @@ export function push(state, events) {
   const record = r => {
     if (!validRecord(r)) return reject(r, 'invalid');
     if (r.outcome === 'active') return reject(r, 'active');
+    if (r.height === 0) return reject(r, 'unranked'); // both clients keep only climbs of at least 1 m
     const old = s.records.find(x => x.run_id === r.run_id);
     if (old) return sameRecord(old, r) ? undefined : reject(r, 'conflict');
     s.records.push(structuredClone(r)); changed = true;
@@ -72,7 +73,7 @@ export function push(state, events) {
       case 'profile':
         if (!int(e.at, 1e15) || (e.avatar === undefined && e.name === undefined)) { reject(e, 'invalid'); break; }
         for (const k of ['avatar', 'name']) if (e[k] !== undefined) {
-          if (typeof e[k] !== 'string' || e[k].length > 32) { reject(e, 'invalid'); continue; }
+          if (typeof e[k] !== 'string' || [...e[k]].length > 32) { reject(e, 'invalid'); continue; }
           if (e.at > s.profile[k].at) { s.profile[k] = {value: e[k], at: e.at}; changed = true; }
         }
         break;
@@ -84,7 +85,7 @@ export function push(state, events) {
       }
       case 'import': {
         const id = 'import:' + e.grant_id;
-        if (typeof e.grant_id !== 'string' || !ID.test(id) || !int(e.bounty) || !Array.isArray(e.records) || !Array.isArray(e.unlocked) || typeof e.bests !== 'object' || !e.bests) { reject(e, 'invalid'); break; }
+        if (typeof e.grant_id !== 'string' || !ID.test(id) || !int(e.bounty) || !Array.isArray(e.records) || !Array.isArray(e.unlocked) || typeof e.bests !== 'object' || !e.bests || Array.isArray(e.bests)) { reject(e, 'invalid'); break; }
         if (seen.has(id)) break; // a retried grant adds nothing
         seen.add(id); changed = true; s.balance += e.bounty;
         for (const skill of e.unlocked) if (typeof skill === 'string' && skill !== 'pulse') spend({event_id: 'unlock:' + skill, amount: 0});

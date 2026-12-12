@@ -37,18 +37,18 @@
     ]
   },
   "merge": {
-    "records": "Union by run_id. Records are immutable: a retry with the same id and payload is a no-op; the same id with a different payload keeps the server copy and reports a conflict. Records with outcome 'active' never sync. Keep the top 10 per mode by the existing ranking.",
+    "records": "Union by run_id. Records are immutable: a retry with the same id and payload is a no-op; the same id with a different payload keeps the server copy and reports a conflict. Records with outcome 'active' never sync, and records with height 0 are refused as unranked. Ranking is height, then score, then fewer whole seconds, then run_id; clients send seconds rounded to an integer. Keep the top 10 per mode by the existing ranking.",
     "bests": "challenge_best and practice_best are stored values merged by max; both only grow. A client that derives bests from records stores these fields alongside.",
     "unlocked_and_lessons": "unlocked is derived on the server from accepted unlock spends plus pulse; there is no separate unlock event, so nothing is unlocked without paying. lessons merge by set union.",
     "bounty": "Append-only events with deterministic ids, so the same action on two devices is one event: credits and in-run spends use '<run_id>:<ledger id>' from the sim's ledger (for example '<run_id>:bellkeeper-300', '<run_id>:payout:<row>', and negative entries such as a camp stake or repair at a row); skill unlocks use 'unlock:<skill>', at most once per account, so a second device's identical event is a no-op; the guest import uses 'import:<grant_id>'. The server owns the balance and refuses a spend that would take it below 0. Clients push events in run order so a run's credits fund its later spends. A refused unlock rolls back on the device: the skill re-locks, equipped returns to pulse if needed, and the shown balance is refunded. A refused in-run spend is reported in rejected but not rewound, because the run already used it; the server balance stands.",
-    "equipped_avatar_name": "Last writer wins by client time in milliseconds; ties keep the server value. A client without a name editor round-trips the server value unchanged.",
+    "equipped_avatar_name": "Last writer wins by client time in milliseconds; ties keep the server value. A client without a name editor round-trips the server value unchanged. avatar and name are at most 32 Unicode code points.",
     "daily": "Per date, the first result the server accepted wins. Later results for that date are ignored."
   },
   "api": {
     "endpoint": "POST /api/sync/v1 with a JSON body; web authenticates with its cookie, native with its bearer and binding header.",
     "pull": "{action: 'pull', course, since: revision} returns {revision, snapshot} with every synced field for that course, or {revision, unchanged: true} when since equals the current revision.",
     "push": "{action: 'push', course, base: revision, events: [...]} applies each event idempotently by event_id in order and returns {revision, snapshot, rejected: [{event_id, reason}]}. A client whose base is stale still has its events applied; the merge rules decide the result.",
-    "events": "record {run_id, height, score, seconds, lives, outcome, mode, daily?} (never outcome 'active'); credit {event_id, amount}; spend {event_id, amount, for} (event_id 'unlock:<skill>' for unlocks); equip {skill, at}; lesson {id}; best {mode, height}; profile {avatar?, name?, at}; daily {date, number, height, perfects, lives}; import {grant_id, bounty, records: [...], unlocked: [...], bests: {...}}.",
+    "events": "record {run_id, height, score, seconds, lives, outcome, mode, daily?} (never outcome 'active'); credit {event_id, amount}; spend {event_id, amount, for} (event_id 'unlock:<skill>' for unlocks); equip {skill, at}; lesson {id}; best {mode, height}; profile {avatar?, name?, at}; daily {date, number, height, perfects, lives}; import {grant_id, bounty, records: [...], unlocked: [...], bests: {challenge?, practice?} (an object, never an array)}.",
     "limits": "At most 200 events and 64 KiB per push. Strict JSON (no duplicate keys, no extra fields)."
   },
   "domains": {

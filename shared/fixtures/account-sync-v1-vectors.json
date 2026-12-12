@@ -453,6 +453,204 @@
    }
   },
   {
+   "name": "0 m records are refused as unranked and never push a real climb out",
+   "pushes": [
+    [
+     {
+      "kind": "record",
+      "record": {
+       "run_id": "zero",
+       "mode": "challenge",
+       "outcome": "banked",
+       "height": 0,
+       "score": 0,
+       "seconds": 60,
+       "lives": 1
+      }
+     },
+     {
+      "kind": "record",
+      "record": {
+       "run_id": "real",
+       "mode": "challenge",
+       "outcome": "banked",
+       "height": 1,
+       "score": 2,
+       "seconds": 60,
+       "lives": 1
+      }
+     }
+    ]
+   ],
+   "results": [
+    {
+     "rejected": [
+      {
+       "event": "zero",
+       "reason": "unranked"
+      }
+     ],
+     "revision": 1
+    }
+   ],
+   "final": {
+    "revision": 1,
+    "balance": 0,
+    "records": [
+     {
+      "run_id": "real",
+      "mode": "challenge",
+      "outcome": "banked",
+      "height": 1,
+      "score": 2,
+      "seconds": 60,
+      "lives": 1
+     }
+    ],
+    "bests": {
+     "challenge": 1,
+     "practice": 0
+    },
+    "unlocked": [
+     "pulse"
+    ],
+    "equipped": {
+     "skill": "pulse",
+     "at": 0
+    },
+    "lessons": [],
+    "profile": {
+     "avatar": {
+      "value": null,
+      "at": 0
+     },
+     "name": {
+      "value": null,
+      "at": 0
+     }
+    },
+    "daily": null
+   }
+  },
+  {
+   "name": "import bests must be an object, not an array",
+   "pushes": [
+    [
+     {
+      "kind": "import",
+      "grant_id": "g5",
+      "bounty": 5,
+      "records": [],
+      "unlocked": [],
+      "bests": [
+       300
+      ]
+     }
+    ]
+   ],
+   "results": [
+    {
+     "rejected": [
+      {
+       "event": "g5",
+       "reason": "invalid"
+      }
+     ],
+     "revision": 0
+    }
+   ],
+   "final": {
+    "revision": 0,
+    "balance": 0,
+    "records": [],
+    "bests": {
+     "challenge": 0,
+     "practice": 0
+    },
+    "unlocked": [
+     "pulse"
+    ],
+    "equipped": {
+     "skill": "pulse",
+     "at": 0
+    },
+    "lessons": [],
+    "profile": {
+     "avatar": {
+      "value": null,
+      "at": 0
+     },
+     "name": {
+      "value": null,
+      "at": 0
+     }
+    },
+    "daily": null
+   }
+  },
+  {
+   "name": "names are limited to 32 code points, not UTF-16 units",
+   "pushes": [
+    [
+     {
+      "kind": "profile",
+      "name": "🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗",
+      "at": 1
+     }
+    ],
+    [
+     {
+      "kind": "profile",
+      "name": "🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗",
+      "at": 2
+     }
+    ]
+   ],
+   "results": [
+    {
+     "rejected": [],
+     "revision": 1
+    },
+    {
+     "rejected": [
+      {
+       "event": "profile",
+       "reason": "invalid"
+      }
+     ],
+     "revision": 1
+    }
+   ],
+   "final": {
+    "revision": 1,
+    "balance": 0,
+    "records": [],
+    "bests": {
+     "challenge": 0,
+     "practice": 0
+    },
+    "unlocked": [
+     "pulse"
+    ],
+    "equipped": {
+     "skill": "pulse",
+     "at": 0
+    },
+    "lessons": [],
+    "profile": {
+     "avatar": {
+      "value": null,
+      "at": 0
+     },
+     "name": {
+      "value": "🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗🧗",
+      "at": 1
+     }
+    },
+    "daily": null
+   }
+  },
+  {
    "name": "bests merge by max and only grow",
    "pushes": [
     [

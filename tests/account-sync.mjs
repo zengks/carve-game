@@ -34,6 +34,22 @@ merge('active records never sync, and records keep the top 10 per mode', [
   assert.equal(s.records[0].run_id, 'r11');
   assert.equal(s.bests.challenge, 21); assert.equal(s.bests.practice, 7);
 });
+merge('0 m records are refused as unranked and never push a real climb out', [
+  [{kind: 'record', record: rec('zero', 0)}, {kind: 'record', record: rec('real', 1)}],
+], (s, r) => {
+  assert.deepEqual(r[0].rejected, [{event: 'zero', reason: 'unranked'}]);
+  assert.deepEqual(s.records.map(x => x.run_id), ['real']);
+});
+merge('import bests must be an object, not an array', [
+  [{kind: 'import', grant_id: 'g5', bounty: 5, records: [], unlocked: [], bests: [300]}],
+], (s, r) => { assert.deepEqual(r[0].rejected, [{event: 'g5', reason: 'invalid'}]); assert.equal(s.balance, 0); });
+merge('names are limited to 32 code points, not UTF-16 units', [
+  [{kind: 'profile', name: '🧗'.repeat(32), at: 1}],
+  [{kind: 'profile', name: '🧗'.repeat(33), at: 2}],
+], (s, r) => {
+  assert.equal([...s.profile.name.value].length, 32);
+  assert.deepEqual(r[1].rejected, [{event: 'profile', reason: 'invalid'}]);
+});
 merge('bests merge by max and only grow', [
   [{kind: 'best', mode: 'challenge', height: 300}], [{kind: 'best', mode: 'challenge', height: 200}],
 ], s => assert.equal(s.bests.challenge, 300));
