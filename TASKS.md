@@ -115,8 +115,10 @@ passing.
   Privacy policy URL (check each store's current requirement; plan on
   needing one even with no data collection) and matching App Store privacy label / Play data-safety form.
 - [ ] Web 1.0 release from `main`; then BC (Canada) soft launch on iOS and Android.
-- [ ] Privacy-respecting retention measurement with success and stop criteria
-  set before launch.
+- [x] Retention measurement: device-only counters (owner chose local only,
+  2026-12-11), copied by testers. See `docs/soft-launch-stats.md`.
+- [ ] Set soft-launch success and stop criteria (e.g. day-2 return, median run).
+- [ ] Privacy page (#32): mention that play stats stay on the device.
 
 ## After launch
 

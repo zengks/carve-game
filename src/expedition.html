@@ -772,7 +772,7 @@
       <div class="rift-body"><h2 id="controls-title">Choose your controls</h2>
       <div class="control-options"><button class="btn ghost" id="controls-one" aria-pressed="false">One thumb</button><button class="btn ghost" id="controls-two" aria-pressed="false">Two thumbs</button><button class="btn ghost" id="controls-keyboard" aria-pressed="true">Keyboard</button></div>
       <div class="control-options"><button class="btn ghost" id="controls-left" aria-pressed="false">Left hand</button><button class="btn ghost" id="controls-right" aria-pressed="true">Right hand</button></div>
-      <div class="control-options"><label for="volume">Sound volume</label><input type="range" id="volume" min="0" max="100" step="5" value="100"><button class="btn ghost" id="controls-motion" aria-pressed="false">Reduce motion</button><button class="btn ghost hidden" id="controls-vibration" aria-pressed="true">Vibration</button></div>
+      <div class="control-options"><label for="volume">Sound volume</label><input type="range" id="volume" min="0" max="100" step="5" value="100"><button class="btn ghost" id="controls-motion" aria-pressed="false">Reduce motion</button><button class="btn ghost hidden" id="controls-vibration" aria-pressed="true">Vibration</button><button class="btn ghost" id="controls-stats">Copy play stats</button><span id="controls-stats-status" role="status" style="display:block;width:100%;overflow-wrap:anywhere;user-select:all;font-size:12px"></span></div>
       <p>One thumb: hold to catch or charge, drag to steer, release to launch. Press again for each catch. On a platform, hold and release to jump.</p>
       <p>Two thumbs: steer with the left, hold/release CARVE with the right. JUMP is also available. Touch grips stay still until release; holding too long slips. Use skills and Surge between launches.</p>
       <p>Handedness moves the one-thumb pad and action buttons. Settings stay on this device. Changes during a run leave it paused until you choose Resume.</p></div>
@@ -1107,6 +1107,24 @@
           const n = xy.length / 2, i = Math.max(0, t / this.step), k = Math.min(n - 1, Math.floor(i)), j = Math.min(n - 1, k + 1), f = i - k;
           return k === j ? { x: xy[2 * k], y: xy[2 * k + 1] } : { x: lerp(xy[2 * k], xy[2 * j], f), y: lerp(xy[2 * k + 1], xy[2 * j + 1], f) };
         },
+      };
+
+      // Device-only play counters for the soft launch (shared/expedition-stats-v1.json). Never uploaded.
+      const Stats = {
+        key: "carve.stats.v1", d: null,
+        blank() { return { version: 1, first: null, days: [], launches: 0, runs: 0, daily: 0, gameover: 0, banked: 0, seconds: 0, lost_by_stage: [0, 0, 0, 0, 0], lost_by_100m: Array(31).fill(0), best: 0 }; },
+        valid(d) {
+          const n = v => Number.isSafeInteger(v) && v >= 0, ns = (a, len) => Array.isArray(a) && a.length === len && a.every(n);
+          return d?.version === 1 && (d.first === null || Daily.valid(d.first)) && Array.isArray(d.days) && d.days.length <= 60 && new Set(d.days).size === d.days.length && d.days.every(x => Daily.valid(x)) &&
+            ["launches", "runs", "daily", "gameover", "banked", "seconds", "best"].every(k => n(d[k])) && ns(d.lost_by_stage, 5) && ns(d.lost_by_100m, 31);
+        },
+        load() { let d = null; try { d = JSON.parse(localStorage.getItem(this.key)); } catch { d = null; } this.d = this.valid(d) ? d : this.blank(); return this.d; }, // invalid or blocked: count from blank
+        bump(change) { change(this.load()); try { localStorage.setItem(this.key, JSON.stringify(this.d)); } catch { return false; } return true; },
+        launch() { this.bump(d => { d.launches++; }); },
+        runStart() { const day = Daily.today(); this.bump(d => { d.runs++; if (Journey.daily) d.daily++; d.first ??= day; if (!d.days.includes(day)) d.days = [...d.days, day].slice(-60); }); },
+        lifeLost() { const m = Math.max(0, Math.floor((Player.y - 64) / 10)), stage = Level.encounters.indexOf(Level.encounter(Player.y)); this.bump(d => { if (stage >= 0) d.lost_by_stage[stage]++; d.lost_by_100m[Math.min(30, Math.floor(m / 100))]++; }); },
+        runEnd(outcome) { const height = Math.max(0, Math.floor((Journey.peak - 64) / 10)); this.bump(d => { if (outcome === "gameover" || outcome === "banked") d[outcome]++; d.seconds += Math.round(Game.time); d.best = Math.max(d.best, height); }); },
+        export() { const { version, ...rest } = this.load(); return JSON.stringify({ contract: "expedition-stats-v1", platform: "web", version, ...rest }); },
       };
 
       /* ----------------------------- audio (synth) ----------------------------- */
@@ -2670,7 +2688,7 @@
             return false;
           }
           this.peak = Math.max(this.peak,Player.y);
-          this.lives = Math.max(0,this.lives - 1); Input.clear();
+          this.lives = Math.max(0,this.lives - 1); Input.clear(); Stats.lifeLost();
           if (this.lives === 0) { const at = Level.encounter(Player.y); this.endCause = `${fall ? 'Fell' : 'Hit spikes'} in ${at.name}`; this.endTip = LOOK.tips[Level.encounters.indexOf(at)]; this.finish('gameover'); return true; }
           this.notify(`${fall ? 'FALL' : 'SPIKES'} · ${this.lives} ${this.lives === 1 ? 'life' : 'lives'} left · checkpoint recovery${contractLost?' · contract stake lost':''}`,true);
           return false;
@@ -2679,7 +2697,7 @@
           if (!Game.running) return false;
           this.peak = Math.max(this.peak,Player.y);
           const result = this.mode === 'challenge' ? {id:this.id,course:Level.course,name:this.name,avatar:this.avatar,mode:this.mode,lives:this.lives,controls:{scheme:Game.controlScheme,hand:Game.controlHand},touch:document.body.classList.contains('istouch'),outcome,height:Math.floor((this.peak - 64) / 10),score:Game.score,time:Game.time,portals:this.wins,relics:RELIC_TRIAL ? {version:1,owned:[...Relics.owned]} : null,...(this.daily ? {daily:this.daily,perfects:Game.perfects} : {})} : null;
-          Profile.record(outcome); Game.running = false; Game.paused = false; Game.acc = 0; Game.awaitingGrip = false; this.rift = null; Relics.offer=null; document.getElementById('relic-dialog').close(); if(!(this.lives===0&&BossEncounter.state?.phase==='settled'&&BossEncounter.state.outcome==='lost'))RunSave.clear(); Input.clear();
+          Profile.record(outcome); Stats.runEnd(outcome); Game.running = false; Game.paused = false; Game.acc = 0; Game.awaitingGrip = false; this.rift = null; Relics.offer=null; document.getElementById('relic-dialog').close(); if(!(this.lives===0&&BossEncounter.state?.phase==='settled'&&BossEncounter.state.outcome==='lost'))RunSave.clear(); Input.clear();
           for (const id of ['paused','hud','flowwrap','coach','pausebtn','run-mode-status','expedition-status','contractline','ability','portal-enter']) show(id,false);
           show('menu',true); Game.needsRender = true; this.menuStatus();
           // The first finished Daily run of a date is its scored result; replays keep it.
@@ -3032,6 +3050,7 @@
           if(outcome==='lost'&&Journey.mode==='challenge')Journey.lives--;
           clearTimeout(this.loadTimer);s.phase='settled';s.outcome=outcome;
           if(!RunSave.write()){s.phase='playing';s.outcome=null;Journey.lives=lives;return false;}
+          if(outcome==='lost'&&Journey.mode==='challenge')Stats.lifeLost(); // counted at the entry ledge, after the life loss is saved
           const frame=document.getElementById('boss-frame');frame.hidden=true;document.getElementById('boss-dialog').close();
           document.getElementById('pausebtn').focus?.({preventScroll:true});Game.windowFocused=!document.hidden;Input.clear();
           if(Journey.mode==='challenge'&&Journey.lives===0){Journey.finish('gameover');return true;}
@@ -3215,7 +3234,7 @@
           this.H = this.cv.height = Math.floor(innerHeight * this.dpr);
         },
         start(save = true) {
-          if (save) { if (this.running) Profile.record('restarted'); Journey.begin(); }
+          if (save) { if (this.running) { Profile.record('restarted'); Stats.runEnd('restarted'); } Journey.begin(); Stats.runStart(); }
           Ghost.begin(save);
           Terrain.reset();
           Level.build();
@@ -3738,6 +3757,11 @@
           const setVibration = on => { Haptics.on = on; vibration.setAttribute("aria-pressed", String(on)); };
           setVibration(stored(VIBRATION_KEY) !== "false");
           show("controls-vibration", typeof navigator.vibrate === "function"); // no browser vibration on iPhone; native covers it
+          document.getElementById("controls-stats").onclick = () => {
+            const text = Stats.export(), status = document.getElementById("controls-stats-status");
+            const fallback = () => { status.textContent = text; }; // shown for manual copy when the clipboard is unavailable
+            if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => { status.textContent = "Copied. Stats stay on this device."; }, fallback); else fallback();
+          };
           vibration.onclick = () => { setVibration(!Haptics.on); keep(VIBRATION_KEY, String(Haptics.on)); if (Haptics.on) Haptics.pulse("perfect"); };
           document.getElementById("play").onclick = () => {
             if (PreviousProgress.pending) { PreviousProgress.open(); return; }
@@ -3850,6 +3874,7 @@
       }
 
       /* ----------------------------- boot -------------------------------------- */
+      Stats.launch();
       Game.init();
     </script>
   </body>
