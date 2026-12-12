@@ -179,4 +179,9 @@ test('an existing Terrain wallet wins over previous public progress and is never
 test('blocked public import saving keeps the original progress and leaves the choice open',()=>{
  const old=JSON.stringify({version:1,name:'Old',coins:73,unlocked:['pulse'],records:[]}),local=new Map([['carve.variety.profile.v1',old]]);const g=loadGame({local,production:true});localStorage.setItem=()=>{throw Error('blocked');};el('previous-import').onclick();assert(el('previous-dialog').open);assert.equal(g.Profile.coins,0);assert.equal(local.get('carve.terrain.profile.v1'),undefined);assert.equal(local.get('carve.variety.profile.v1'),old);
 });
+test('opening lessons hide the rift, skill and Surge buttons until the climber has two rewarded catches',()=>{
+ const g=load();g.Journey.nearest={id:'p',row:1,x:g.Player.x,y:g.Player.y};g.Game.flow=40;g.Game.syncHUD();g.Journey.syncHUD();
+ assert.equal(g.Game.lesson,0);for(const id of ['portal-enter','ability','t-surge'])assert(el(id).classList.contains('hidden'),id);assert(!el('coach').classList.contains('hidden'));
+ g.Game.lesson=4;g.Game.syncHUD();g.Journey.nearest={id:'p',row:1,x:g.Player.x,y:g.Player.y};g.Journey.syncHUD();for(const id of ['portal-enter','ability','t-surge'])assert(!el(id).classList.contains('hidden'),id);
+});
 console.log(`${passed} flow checks passed`);

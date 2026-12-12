@@ -70,7 +70,9 @@ passing.
 ### 3. First-time players (both platforms)
 
 - [ ] Observe 5–8 unfamiliar players on web and phone; fix what blocks them.
-- [ ] Simplify the first screen (coach text, rift prompt and skill card compete).
+- [x] Simplify the first screen: the rift prompt, skill and Surge buttons stay
+  hidden until the four opening lessons finish (two rewarded catches); camps,
+  caches and the Bellkeeper prompt still show. Native should match.
 - [ ] Decide Bellkeeper physics: keep its own (gravity 880, wider timing window)
   and signal the change, or adopt Expedition's (a versioned shared change).
 
