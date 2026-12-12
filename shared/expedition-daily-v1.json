@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "applies_to": "Living Terrain Expedition (course 8, layout 2). A Daily run is a Challenge run (3 lives, unchanged rules) whose seed comes from the calendar date, so every player climbs the same course that day.",
+  "date": "The player's local calendar date as YYYY-MM-DD when the run begins (like Wordle), so a BC player's Daily changes at local midnight, not 4 pm. Everyone with the same date string climbs the same course. A run saved before midnight resumes as that date's Daily. Hide the Daily button when the device date gives a number below 1.",
+  "seed": "FNV-1a 32-bit over the ASCII bytes of 'carve-daily-v1:' + date: h = 2166136261; for each byte, h ^= byte; h = imul(h, 16777619) >>> 0. seed = (h % 2147483646) + 1.",
+  "number": "floor((UTC midnight of date - UTC midnight of 2026-12-01) / 86400000) + 1, so 2026-12-01 is Daily #1.",
+  "scored": "The first Daily run to finish (Game Over or banked) on a date sets that date's result. Later runs on the same date replay the same course, are kept as ordinary Challenge records tagged with the date, and leave the result unchanged. Daily runs count toward the Challenge best.",
+  "saves": {
+    "profile": "Optional daily = {date, number, height, perfects, lives}: the latest scored date only. Missing means none. Treat it as none unless: date matches ^\\d{4}-\\d{2}-\\d{2}$ and is a real calendar date; number is an integer >= 1 equal to number(date); height and perfects are integers >= 0; lives is an integer 0..3.",
+    "run": "Optional daily = date string. Reject the save if daily is present and is not a real YYYY-MM-DD date, if number(daily) < 1, if seed != dailySeed(daily), or if mode is not challenge.",
+    "record": "Challenge records of Daily runs carry daily = date.",
+    "versions": "No version change: these fields are additive and no existing field changes meaning."
+  },
+  "share": {
+    "where": "Only on the Game Over or banked panel of a Daily run, as a Copy result button. It copies the date's scored result.",
+    "format": "CARVE Daily #{number} · {height} m · {perfects} PERFECT · {lives} lives left",
+    "singular": "Use 'life' instead of 'lives' when lives is 1.",
+    "perfects": "Rewarded PERFECT catches in the run."
+  },
+  "vectors": "shared/fixtures/expedition-daily-v1-vectors.json: per date the raw FNV-1a value (fnv), the seed and the number. The dates cover fnv on both sides of 2147483646, so the modulo is pinned."
+}
