@@ -55,4 +55,20 @@ test('a malformed stored Daily result is ignored',()=>{
  d.daily={date:'2026-12-11',number:99,height:5,perfects:0,lives:3};local.set(g.Profile.key,JSON.stringify(d));
  g=load({local});g.Profile.load();assert.equal(g.Profile.daily,null);
 });
+test('the scored Daily run leaves a ghost that replays of that date follow; other runs record and show none',()=>{
+ const local=new Map(),session=new Map();let g=load({local,session});const today=g.Daily.today();
+ g.Journey.nextDaily=today;g.Game.start();for(let i=0;i<120;i++)g.Game.sim(1/120);
+ const rec=g.Ghost.rec.xy;assert(rec.length>=20&&rec.length%2===0,'about ten samples a second');assert(rec.every(Number.isInteger));
+ g.Journey.peak=1064;g.Journey.finish('banked');
+ const kept=JSON.parse(local.get(g.Ghost.key));assert.equal(kept.date,today);assert.equal(kept.height,100);assert.deepEqual(kept.xy,rec);
+ document.getElementById('challenge-retry').onclick();assert(g.Ghost.saved,'a replay loads the ghost');
+ assert.deepEqual(g.Ghost.at(0),{x:rec[0],y:rec[1]});
+ const mid=g.Ghost.at(0.05);assert.equal(mid.y,(rec[1]+rec[3])/2);assert.deepEqual(g.Ghost.at(1e6),{x:rec.at(-2),y:rec.at(-1)},'holds the last sample');
+ for(let i=0;i<24;i++)g.Game.sim(1/120);g.Journey.peak=9064;g.Journey.finish('banked');assert.deepEqual(JSON.parse(local.get(g.Ghost.key)).xy,rec,'a replay never replaces the ghost');
+ document.getElementById('challenge-menu').onclick();g.Journey.nextDaily=null;g.Game.start();assert.equal(g.Ghost.rec,null);assert.equal(g.Ghost.saved,null);
+ g.Journey.finish('banked');g.Journey.nextDaily=today;g.Game.start();g.RunSave.write();g=load({local,session});
+ assert.equal(g.Journey.daily,today);assert.equal(g.Ghost.rec,null,'a resumed Daily records nothing');assert(g.Ghost.saved,'but still shows the ghost');
+ local.set(g.Ghost.key,'{"version":1,"date":"'+today+'","xy":[1,2,3]}');assert.equal(g.Ghost.load(today),null,'odd-length ghost refused');
+ local.set(g.Ghost.key,'not json');assert.equal(g.Ghost.load(today),null,'corrupt ghost refused');
+});
 console.log(`${passed} daily checks passed`);
