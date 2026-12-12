@@ -2577,6 +2577,7 @@
           document.getElementById('records-title').textContent = mode === 'challenge' ? 'Challenge expeditions' : 'Practice expeditions';
           document.getElementById('records-description').textContent = `${RELIC_TRIAL ? 'Relic experiment only. ' : ''}Top 10 ${mode} runs on this browser. Includes skills and portal shortcuts. Local, unverified records; not a global leaderboard.`;
           for (const id of ['practice','challenge']) document.getElementById('records-' + id).setAttribute('aria-pressed',String(id === mode));
+          show('records-practice',TESTING||Profile.records.some(r=>(r.mode||'practice')==='practice')); // production is Challenge-only; keep older Practice records reachable
           const records = Profile.records.filter(r=>(r.mode || 'practice') === mode);
           const rows = document.getElementById('record-rows'); rows.textContent = '';
           for (const [i,r] of records.entries()) {
