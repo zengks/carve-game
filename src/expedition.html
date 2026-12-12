@@ -2515,7 +2515,10 @@
         },
         recordPeak() {
           const cleared = this.peak < 7050 && Player.y >= 7050;
+          const best = Profile.bestFor(this.mode), was = Math.floor((this.peak - 64) / 10);
           this.peak = Math.max(this.peak,Player.y);
+          // The peak only rises, so this fires once per run; a resumed run already above best stays quiet.
+          if (best > 0 && was <= best && Math.floor((this.peak - 64) / 10) > best) { this.notify(`NEW BEST · above your ${best} m`, true); Game.popup('NEW BEST', Player.x + Player.w / 2, Player.y + Player.h + 40, '#ffcf4d'); }
           if (cleared) this.notify('OBSERVATORY CLEARED · five sections complete · keep climbing in Endless Frontier');
         },
         init() {
@@ -3411,6 +3414,7 @@
           for (const p of Level.poles) {
             this.drawPole(ctx, p);
           }
+          this.drawBest(ctx, W / z);
           Journey.draw(ctx);
           // particles
           Particles.draw(ctx);
@@ -3432,6 +3436,16 @@
           }
           ctx.globalAlpha = 1;
           ctx.shadowBlur = 0;
+          ctx.restore();
+        },
+        drawBest(ctx, span) {
+          const best = this.running ? Profile.bestFor(Journey.mode) : 0, y = best * 10 + 64;
+          if (best <= 0 || Math.abs(y - Cam.y) > span) return;
+          ctx.save();
+          ctx.strokeStyle = '#ffcf4d'; ctx.globalAlpha = 0.55; ctx.lineWidth = 3; ctx.setLineDash([18, 12]);
+          ctx.beginPath(); ctx.moveTo(Cam.x - span, y); ctx.lineTo(Cam.x + span, y); ctx.stroke();
+          ctx.setLineDash([]); ctx.globalAlpha = 0.9; ctx.translate(Cam.x - span / 2 + 12, y + 10); ctx.scale(1 / this.dpr, -1 / this.dpr);
+          ctx.fillStyle = '#ffcf4d'; ctx.font = '800 16px Arial'; ctx.textAlign = 'left'; ctx.fillText(`BEST ${best} m`, 0, 0);
           ctx.restore();
         },
         stars(ctx, W, H, warm) {

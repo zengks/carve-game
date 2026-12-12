@@ -149,4 +149,12 @@ test('Game Over says what ended the run and compares it with earlier Challenge r
  document.getElementById('challenge-retry').onclick();g.Journey.peak=564;hit(g);hit(g);hit(g);assert.match(copy(),/50 m short of your best \(100 m\)\. Tip: /);
  document.getElementById('challenge-retry').onclick();g.Journey.peak=1564;g.Journey.finish('banked');assert.match(copy(),/^Run banked with 3 lives left\. New best, 50 m above your previous 100 m\.$/);
 });
+test('passing the stored best height shows NEW BEST once per run, and never on a first climb',()=>{
+ const g=load();start(g);const notices=()=>g.Journal.entries.filter(e=>e.startsWith('NEW BEST')).length;
+ g.Player.y=2064;g.Journey.recordPeak();assert.equal(notices(),0,'no best yet');
+ g.Journey.finish('banked');document.getElementById('challenge-retry').onclick();assert.equal(g.Profile.challengeBest,200);
+ g.Player.y=2064;g.Journey.recordPeak();assert.equal(notices(),0,'matching the best is not a new best');
+ g.Player.y=2074;g.Journey.recordPeak();assert.match(g.Game.notice,/^NEW BEST · above your 200 m$/);
+ g.Player.y=3064;g.Journey.recordPeak();assert.equal(notices(),1,'once per run');
+});
 console.log(`${passed} challenge checks passed`);
