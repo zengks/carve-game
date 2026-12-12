@@ -28,6 +28,19 @@ export function revokePlayer(state, player) {
   return changed;
 }
 
+// Deletes a player and everything linked to it: identities, web sessions and sync rows (by cascade), and
+// every native session of that player except those in the excluded instance, whose caller holds its state.
+export async function deletePlayer(c, player, exclude = {client: null, binding: null}) {
+  const others = await c.query(`select client_id,binding_hash,data from carve_shared_v1.native_instances i
+    where not (client_id is not distinct from $2 and binding_hash is not distinct from $3)
+      and exists (select 1 from jsonb_each(i.data->'sessions') s where s.value->>'player_id'=$1)
+    order by client_id,binding_hash for update`, [player, exclude.client, exclude.binding]);
+  for (const o of others.rows) if (revokePlayer(o.data, player))
+    await c.query('update carve_shared_v1.native_instances set data=$3 where client_id=$1 and binding_hash=$2', [o.client_id, o.binding_hash, JSON.stringify(o.data)]);
+  await c.query('delete from carve_shared_v1.identities where player_id=$1', [player]);
+  await c.query('delete from carve_shared_v1.players where id=$1', [player]); // cascades to sync rows and web sessions
+}
+
 // Private persistent state; the per-instance row lock serializes grant, refresh, cancel, link and delete.
 // Only token, binding and code hashes are persisted, never their wire secrets.
 export function createNativeDatabase(connectionString) {
@@ -66,15 +79,7 @@ export function createNativeDatabase(connectionString) {
             return target;
           },
           // Deletes the player everywhere. This instance's own sessions are revoked by the caller in `state`.
-          async deletePlayer(player) {
-            const others = await c.query(`select client_id,binding_hash,data from carve_shared_v1.native_instances i
-              where not (client_id=$2 and binding_hash=$3) and exists (select 1 from jsonb_each(i.data->'sessions') s where s.value->>'player_id'=$1)
-              order by client_id,binding_hash for update`, [player, client, binding]);
-            for (const o of others.rows) if (revokePlayer(o.data, player))
-              await c.query('update carve_shared_v1.native_instances set data=$3 where client_id=$1 and binding_hash=$2', [o.client_id, o.binding_hash, JSON.stringify(o.data)]);
-            await c.query('delete from carve_shared_v1.identities where player_id=$1', [player]);
-            await c.query('delete from carve_shared_v1.players where id=$1', [player]); // cascades to sync events and snapshots
-          },
+          deletePlayer: player => deletePlayer(c, player, {client, binding}),
         });
         await c.query('update carve_shared_v1.native_instances set data=$3 where client_id=$1 and binding_hash=$2', [client, binding, JSON.stringify(state)]);
         await c.query('COMMIT'); return result;

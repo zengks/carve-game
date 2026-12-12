@@ -25,7 +25,7 @@ In the Apple Developer portal, under Certificates, Identifiers & Profiles:
 2. **Services ID**, for example `com.zengks.carve.staging`: enable Sign in with Apple, then Configure:
    - Primary App ID: `com.zengks.carve`
    - Domains: `<S>`
-   - Return URL: `https://<S>/api/native-broker/callback/apple`
+   - Return URLs (both): `https://<S>/api/native-broker/callback/apple` for the apps and `https://<S>/api/account/callback/apple` for the web game
 3. **Keys**: create a key with Sign in with Apple, linked to that App ID. Download the `.p8` file (Apple lets you download it only once) and note the **Key ID**.
 4. Note your **Team ID** (Membership details).
 
@@ -33,7 +33,7 @@ In the Apple Developer portal, under Certificates, Identifiers & Profiles:
 In Google Cloud Console:
 1. Create a project. Set up the **OAuth consent screen**: app name CARVE, a support email, scopes `openid` and `email`. Publish it so any Google account can sign in.
 2. **Credentials → Create OAuth client ID → Web application**.
-   - Authorized redirect URI: `https://<S>/api/native-broker/callback/google`
+   - Authorized redirect URIs (both): `https://<S>/api/native-broker/callback/google` for the apps and `https://<S>/api/account/callback/google` for the web game
    - Google says changes can take 5 minutes to a few hours to take effect.
 3. Note the **client ID** and **client secret**.
 

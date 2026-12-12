@@ -17,3 +17,17 @@ for(const env of [{},{VERCEL_ENV:'production',CARVE_NATIVE_CLIENTS:'{}'}]){
 const fetchHandler=createNativeFetchHandler(createNativeBrokerHandler({env:{}}));
 assert.equal((await fetchHandler(new Request('https://broker.example.test/api/native-broker/v1',{method:'POST',body:'{"action":"session"}'}))).status,503);
 console.log('PASS native broker: strict duplicate/flat JSON and independently disabled production/unconfigured routes');
+
+// Web accounts: hidden (not failed) when unconfigured or on production; actions refuse.
+{
+  const {createWebAccountHandler} = await import('../server/web-account.mjs');
+  const {createNativeFetchHandler} = await import('../server/native-vercel.mjs');
+  for (const env of [{}, {VERCEL_ENV: 'production', CARVE_SHARED_DATABASE_URL: 'postgres://x', CARVE_SESSION_SECRET: 'a'.repeat(64), CARVE_APP_ORIGIN: 'https://carve.example.test'}]) {
+    const web = createNativeFetchHandler(createWebAccountHandler({env}));
+    const got = await web(new Request('https://carve.example.test/api/account'));
+    assert.equal(got.status, 200); assert.deepEqual(await got.json(), {configured: false});
+    assert.equal((await web(new Request('https://carve.example.test/api/account', {method: 'POST', body: '{}'}))).status, 503);
+    assert.equal((await web(new Request('https://carve.example.test/api/account/callback/google?code=x&state=y'))).status, 503);
+  }
+  console.log('PASS web account: reports configured:false when unconfigured or on production, and refuses actions');
+}

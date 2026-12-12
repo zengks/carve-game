@@ -4,6 +4,7 @@ import {parseStrictJSON} from './strict-json.mjs';
 import {digest} from './oidc.mjs';
 import {createNativeDatabase} from './native-database.mjs';
 import {nativeConfiguration} from './native-broker.mjs';
+import {createWebAuthenticator} from './web-account.mjs';
 
 // shared/account-sync-v1.json: only Expedition course 8 syncs at launch.
 const COURSES = [8];
@@ -74,12 +75,13 @@ export function createSyncHandler({store, authenticate}) {
 }
 
 // The deployed entry. Production stays closed until staging passes (contract "domains.gate").
+// The web game signs in with its session cookie from the exact app origin.
 // Native apps sign in with the broker session (bearer, install binding, client alias). The test header
 // x-carve-dev-player works only with the local opt-in and never on Vercel.
 export function createSyncEntry(env, {now = () => Date.now()} = {}) {
   if (env.VERCEL_ENV === 'production' || !env.CARVE_SHARED_DATABASE_URL) return () => json(503, {error: 'accounts_not_enabled'});
   let store = null, native = null;
-  const devAuth = env.CARVE_SYNC_DEV_AUTH === '1' && !env.VERCEL, broker = nativeConfiguration(env);
+  const devAuth = env.CARVE_SYNC_DEV_AUTH === '1' && !env.VERCEL, broker = nativeConfiguration(env), web = createWebAuthenticator(env, {now});
   const opaque = v => typeof v === 'string' && /^[A-Za-z0-9_-]{43}$/.test(v);
   const getStore = () => store ??= createSyncStore(env.CARVE_SHARED_DATABASE_URL);
   return createSyncHandler({
@@ -91,6 +93,7 @@ export function createSyncEntry(env, {now = () => Date.now()} = {}) {
         if (UUID.test(player ?? '')) await getStore().ensurePlayer(player);
         return player;
       }
+      if (h.has('cookie') && !h.has('authorization')) return web(h);
       const token = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(h.get('authorization') ?? '')?.[1], binding = h.get('x-carve-native-binding'), client = h.get('x-carve-native-client');
       if (!broker || !token || !opaque(binding) || !Object.hasOwn(broker.registry, client ?? '') || h.has('cookie') || h.has('origin')) return null;
       native ??= createNativeDatabase(env.CARVE_SHARED_DATABASE_URL);
