@@ -100,7 +100,8 @@ export function createNativeBrokerHandler({env=process.env,database,oidc=createO
  };
  const success=(client,result,fields={})=>({contract_version:1,client_id:client,result,...fields});
  const json=(res,status,data)=>{const body=JSON.stringify(data);if(Buffer.byteLength(body)>16384)throw Error('response_too_large');res.statusCode=status;res.setHeader('Content-Type','application/json; charset=utf-8');res.end(body);};
- const callbackPath=p=>config.origin+'/api/native-broker/callback?provider='+p;
+ // Path-based so the registered provider return URL carries no query string.
+ const callbackPath=p=>config.origin+'/api/native-broker/callback/'+p;
  async function launch(req,res,url){
   if(req.method!=='GET'||url.searchParams.size!==1||!opaque(url.searchParams.get('flow_id')))fail('invalid_request');
   const id=url.searchParams.get('flow_id'),location=await store().locate(id);if(!location)fail('handoff_rejected',401);
@@ -122,19 +123,19 @@ export function createNativeBrokerHandler({env=process.env,database,oidc=createO
   return {code,state};
  }
  async function callback(req,res,url){
-  const provider=url.searchParams.get('provider');if(!['apple','google'].includes(provider)||url.searchParams.getAll('provider').length!==1)fail('handoff_rejected',401);
+  const provider=/^\/api\/native-broker\/callback\/(apple|google)$/.exec(url.pathname)?.[1];if(!provider)fail('handoff_rejected',401);
   let value;
   if(provider==='apple'&&req.method==='POST'){
-   if(url.searchParams.size!==1||(req.headers['content-type']??'').split(';')[0]!=='application/x-www-form-urlencoded')fail('handoff_rejected',401);
+   if(url.searchParams.size!==0||(req.headers['content-type']??'').split(';')[0]!=='application/x-www-form-urlencoded')fail('handoff_rejected',401);
    value=callbackValues(new URLSearchParams(await rawBody(req)));writeCookie(res,'callback',value,120000);
-   res.writeHead(303,{Location:'/api/native-broker/callback?provider=apple&finalize=1'});return res.end();
+   res.writeHead(303,{Location:'/api/native-broker/callback/apple?finalize=1'});return res.end();
   }
   if(req.method!=='GET')fail('method_not_allowed',405);
   if(provider==='apple'){
-   if(url.searchParams.size!==2||url.searchParams.get('finalize')!=='1')fail('handoff_rejected',401);
+   if(url.searchParams.size!==1||url.searchParams.get('finalize')!=='1')fail('handoff_rejected',401);
    value=readCookie(req,'callback');if(!value)fail('handoff_rejected',401);writeCookie(res,'callback',null,0);
   }else{
-   const params=new URLSearchParams(url.searchParams);params.delete('provider');value=callbackValues(params);
+   value=callbackValues(url.searchParams);
   }
   const cookie=readCookie(req,'oauth');if(!cookie||cookie.provider!==provider)fail('handoff_rejected',401);
   const location=await store().locate(cookie.id);if(!location)fail('handoff_rejected',401);
@@ -169,7 +170,7 @@ export function createNativeBrokerHandler({env=process.env,database,oidc=createO
    if(!config)fail('not_configured',503);
    const url=new URL(req.url,config.origin);
    if(['/native/authorize','/api/native-broker/authorize'].includes(url.pathname))return await launch(req,res,url);
-   if(url.pathname==='/api/native-broker/callback')return await callback(req,res,url);
+   if(url.pathname.startsWith('/api/native-broker/callback/'))return await callback(req,res,url);
    if(url.pathname!=='/api/native-broker/v1'||url.search)fail('invalid_request');
    if(req.method!=='POST')fail('method_not_allowed',405);
    if(own(req.headers,'origin')||own(req.headers,'cookie'))fail('client_rejected',403);

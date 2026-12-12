@@ -49,11 +49,11 @@ export async function createDevBroker({env, database, now}) {
     try {
       let done;
       if (provider === 'apple') {
-        const posted = await brokerFetch(new Request(origin + '/api/native-broker/callback?provider=apple', {method: 'POST',
+        const posted = await brokerFetch(new Request(origin + '/api/native-broker/callback/apple', {method: 'POST',
           headers: {'content-type': 'application/x-www-form-urlencoded'}, body: new URLSearchParams({code, state: auth.searchParams.get('state')})}));
-        done = await brokerFetch(new Request(origin + '/api/native-broker/callback?provider=apple&finalize=1', {headers: {cookie: [...jar, ...cookiesOf(posted)].join('; ')}}));
+        done = await brokerFetch(new Request(origin + '/api/native-broker/callback/apple?finalize=1', {headers: {cookie: [...jar, ...cookiesOf(posted)].join('; ')}}));
       } else {
-        done = await brokerFetch(new Request(origin + '/api/native-broker/callback?' + new URLSearchParams({provider, code, state: auth.searchParams.get('state')}), {headers: {cookie: jar.join('; ')}}));
+        done = await brokerFetch(new Request(origin + '/api/native-broker/callback/' + provider + '?' + new URLSearchParams({code, state: auth.searchParams.get('state')}), {headers: {cookie: jar.join('; ')}}));
       }
       if (done.status !== 303) return {status: done.status, ...await done.json()};
       const back = new URL(done.headers.get('location'));

@@ -17,7 +17,7 @@ const pinned = {
   'shared/expedition-ghost-v1.json': '925bc128b7a21503a598e2e643636545e6046824d957831b6bd338aca2ee1ea0',
   'shared/expedition-stats-v1.json': 'c2d60f5a475c9934ea2005a682dc1e2d9328ae97421a8043c89f6515412c709d',
   'shared/expedition-layout-v2.json': 'ca1ae383d240c7ec0fa040a40911780a75d3e303ed3a5004970c1ad2a8d11b42',
-  'shared/account-sync-v1.json': 'bfcb11fe676387c9d3e06f89e45d70c53f92fb19fcd6f0e33543577deab03101',
+  'shared/account-sync-v1.json': '56d6fb825687bddec99be99d764d77bd6df8b58abdbeb4dcba71bd336298078a',
   'shared/account-sync-rules.mjs': 'd77778921530c7f1e591552000863111fb69e969aaa624a9b038bc7033fc718c',
   'shared/fixtures/account-sync-v1-vectors.json': '58f8e648ccd36d7a39243d98d199e3f9fff39acf01439cf64ce0181e3bff5726',
   'shared/bellkeeper-rules.mjs': '57a5d2af1b6bcfe15977b707462350f2694ef30417c6b9ef18f0f08051ad6264',
