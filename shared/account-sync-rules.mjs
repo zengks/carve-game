@@ -14,7 +14,8 @@ export function blank() {
 
 // Ranking used by both clients: height, then score, then faster time.
 const rank = (a, b) => b.height - a.height || b.score - a.score || a.seconds - b.seconds || (a.run_id < b.run_id ? -1 : 1);
-const sameRecord = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// Records hold only primitive values; compare by field, never by key order (Postgres jsonb and GDScript reorder keys).
+const sameRecord = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => a[k] === b[k]);
 
 function validRecord(r) {
   return r && typeof r.run_id === 'string' && ID.test(r.run_id) && MODES.includes(r.mode) && ['gameover', 'banked', 'active', 'restarted'].includes(r.outcome) &&
