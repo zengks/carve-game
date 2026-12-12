@@ -97,6 +97,9 @@
       .stat {
         font-variant-numeric: tabular-nums;
         line-height: 1;
+        background: #070b16c4; /* terrain art scrolls under the HUD */
+        padding: 6px 10px;
+        border-radius: 10px;
       }
       .stat .k {
         font-size: 11px;
@@ -867,7 +870,7 @@
       <p id="challenge-result-copy"></p>
       <div class="result-stats"><div>Highest climb<strong id="challenge-result-height"></strong></div><div>Score<strong id="challenge-result-score"></strong></div><div>Climb time<strong id="challenge-result-time"></strong></div><div>Rifts cleared<strong id="challenge-result-rifts"></strong></div></div>
       <p id="challenge-result-wallet"></p></div>
-      <div class="rift-actions"><button class="btn" id="challenge-retry">Try challenge again</button><button class="btn ghost" id="challenge-menu" autofocus>Back to menu</button></div>
+      <div class="rift-actions"><button class="btn" id="challenge-retry" autofocus>Climb again</button><button class="btn ghost" id="challenge-menu">Back to menu</button></div>
     </dialog>
     <dialog id="relic-dialog" aria-labelledby="relic-title">
       <div class="rift-body"><div class="eyebrow">optional relic experiment</div><h2 id="relic-title">Relic cache</h2>
@@ -2596,7 +2599,7 @@
           }
           this.peak = Math.max(this.peak,Player.y);
           this.lives = Math.max(0,this.lives - 1); Input.clear();
-          if (this.lives === 0) { this.finish('gameover'); return true; }
+          if (this.lives === 0) { this.endCause = `${fall ? 'Fell' : 'Hit spikes'} in ${Level.encounter(Player.y).name}`; this.finish('gameover'); return true; }
           this.notify(`${fall ? 'FALL' : 'SPIKES'} · ${this.lives} ${this.lives === 1 ? 'life' : 'lives'} left · checkpoint recovery${contractLost?' · contract stake lost':''}`,true);
           return false;
         },
@@ -2612,8 +2615,11 @@
         },
         renderResult() {
           const r = this.result; if (!r) return;
+          // shortcut: best from kept records of other runs; trimmed old records can make this low, fine for a summary line
+          const before = Math.max(0,...Profile.records.filter(x => x.mode === 'challenge' && x.id !== r.id).map(x => x.height));
+          const vsBest = r.height > before ? (before ? `New best, ${r.height - before} m above your previous ${before} m.` : 'First recorded climb.') : r.height === before ? 'Matched your best.' : `${before - r.height} m short of your best (${before} m).`;
           document.getElementById('challenge-result-title').textContent = r.outcome === 'gameover' ? 'GAME OVER' : 'CHALLENGE BANKED';
-          document.getElementById('challenge-result-copy').textContent = r.outcome === 'gameover' ? 'All 3 lives used. Your highest climb has been recorded.' : `Run banked with ${r.lives} ${r.lives === 1 ? 'life' : 'lives'} left. Your highest climb has been recorded.`;
+          document.getElementById('challenge-result-copy').textContent = r.outcome === 'gameover' ? `${this.endCause ? this.endCause + '. ' : ''}All 3 lives used. ${vsBest}` : `Run banked with ${r.lives} ${r.lives === 1 ? 'life' : 'lives'} left. ${vsBest}`;
           for (const [id,value] of Object.entries({height:r.height + ' m',score:r.score,time:r.time.toFixed(1) + ' s',rifts:r.portals})) document.getElementById('challenge-result-' + id).textContent = String(value);
           document.getElementById('challenge-result-wallet').textContent = Profile.storageAvailable ? `${Profile.coins} bounty · Bounty and unlocks are kept. Practice and Challenge records are separate.` : 'Storage is unavailable; progress may be temporary.';
           if(RELIC_TRIAL)document.getElementById('challenge-result-wallet').textContent+=' Trial relics: '+(r.relics.owned.map(id=>Relics.catalog[id].name).join(', ')||'none')+'.';
@@ -2621,7 +2627,7 @@
         },
         dismissResult() {
           if (!this.result) return;
-          this.result = null; RunSave.clear(); document.getElementById('challenge-result').close();
+          this.result = null; this.endCause = null; RunSave.clear(); document.getElementById('challenge-result').close();
         },
         floor() { return Math.max(0,Math.floor((this.peak - 150) / 230) - 30); },
         eligible(row) { return row >= this.floor(); },
@@ -3267,9 +3273,10 @@
           const touch = document.body.classList.contains("istouch");
           const one = touch && this.controlScheme === "one";
           const chargeHint = one ? "3 · CHARGE: hold the pad; release as the marker reaches gold." : "3 · CHARGE: keep holding CARVE; release when the ring turns gold.";
+          const wall = LIVING_PLATFORMS ? "wall with dashed edges" : "cyan wall"; // Living Terrain walls take their stage colour
           const hints = [
-            one ? "1 · HOLD the pad, DRAG to steer, RELEASE to jump. Press again to catch." : touch ? "1 · APPROACH: hold ▶ with your left thumb; tap JUMP with your right." : "1 · APPROACH: move right + jump toward the cyan wall (D / → + Space).",
-            one ? "2 · CATCH: hold the pad beside a wall; drag to aim, release on gold." : touch ? "2 · GRIP: hold CARVE beside a cyan wall. Keep steering with your left thumb." : "2 · GRIP: hold Z (or J / Shift) beside a cyan wall.",
+            one ? "1 · HOLD the pad, DRAG to steer, RELEASE to jump. Press again to catch." : touch ? "1 · APPROACH: hold ▶ with your left thumb; tap JUMP with your right." : "1 · APPROACH: move right + jump toward the "+wall+" (D / → + Space).",
+            one ? "2 · CATCH: hold the pad beside a wall; drag to aim, release on gold." : touch ? "2 · GRIP: hold CARVE beside a "+wall+". Keep steering with your left thumb." : "2 · GRIP: hold Z (or J / Shift) beside a "+wall+".",
             chargeHint,
             one ? "4 · STEER: drag toward the opposite wall; press the pad again to catch." : "4 · STEER: move toward the opposite wall and hold CARVE to catch it.",
           ];
