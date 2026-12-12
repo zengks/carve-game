@@ -7,42 +7,65 @@
     "player": "Server-assigned player_id (UUID). Names, emails, devices and stores are never identity.",
     "providers": "Apple and Google through the OIDC broker, which verifies issuer and subject. Linking a second provider needs the current session plus proof of the new identity. Never auto-link by matching email. A provider already linked to another player is refused, not moved.",
     "web_session": "httpOnly, Secure, SameSite=Lax session cookie set by the broker.",
-    "native_session": "Opaque access bearer (1 hour) plus a rotating refresh token (30 days, single use) in Keychain or Keystore, both bound to the 32-byte install binding. This replaces the 300 s broker scaffolding. Native never holds Supabase or provider tokens.",
+    "native_session": "Opaque access bearer (1 hour) plus a rotating refresh token (30 days, single use) in Keychain or Keystore, both bound to the 32-byte install binding. This replaces the 300 s broker scaffolding. Native never holds Supabase or provider tokens. Lost-response rule: the same refresh token is accepted again for 60 s after first use and returns the same new pair; reuse after that revokes the whole token family.",
     "ios": "Sign-in only on iOS 17.4 or newer, through the browser-mediated flow with an HTTPS callback. Below that the account button is hidden."
   },
   "guest": {
     "play": "Guest play needs no network and never creates a remote player.",
-    "first_sign_in": "Show what local progress would be imported. If the account is empty, import by default after one confirm. If it is not empty, merge only after an explicit choice. The import uses a one-time grant id, so a retry cannot apply it twice. Local guest data stays on the device.",
-    "sign_out": "Local copies of the account's progress are removed from the active profile. Guest data is restored as it was before sign-in."
+    "first_sign_in": "Show what local progress would be imported. If the account is empty, import by default after one confirm. If it is not empty, merge only after an explicit choice. The import is one event 'import:<grant_id>' carrying an opening bounty credit equal to the guest's bounty, the guest's records of the synced course as record events, its unlocked skills as unlock spends of 0, and its bests as values. A retry with the same grant_id is a no-op. Local guest data stays on the device; records of older courses (native legacy_records) stay local.",
+    "sign_out": "Push the outbox first. If it cannot be pushed, say so, keep that account's save and outbox in its own per-player storage, and switch to the guest profile; signing in again resumes them. A pending queue is never deleted or moved to another player. Sign-in and sign-out happen only from menus; an active run belongs to the profile that started it and is closed into that profile's save before switching."
   },
   "scope": {
     "course": "Progress is keyed by course id. Expedition course 8 (Living Terrain) is the only synced course at launch. Records of other or older courses are never mixed into it.",
-    "synced": ["records", "challenge_best", "practice_best", "unlocked", "equipped", "lessons", "bounty", "avatar", "name", "daily"],
-    "device_only": ["the active run (journey, player, terrain cracks)", "settings (volume, motion, vibration, controls)", "play stats", "the Daily ghost"]
+    "synced": [
+      "records",
+      "challenge_best",
+      "practice_best",
+      "bounty",
+      "unlocked (derived from accepted unlock spends, plus pulse)",
+      "equipped",
+      "lessons",
+      "avatar",
+      "name",
+      "daily"
+    ],
+    "device_only": [
+      "the active run (journey, player, terrain cracks)",
+      "settings (volume, motion, vibration, controls)",
+      "play stats",
+      "the Daily ghost"
+    ]
   },
   "merge": {
-    "records": "Union by run_id. Records are immutable: a retry with the same id and payload is a no-op; the same id with a different payload keeps the server copy and reports a conflict. Keep the top 10 per mode by the existing ranking.",
-    "bests": "challenge_best and practice_best merge by max; both only grow.",
-    "unlocked_and_lessons": "Set union; both only grow.",
-    "bounty": "Append-only events: credit, spend and reversal, each with a unique event_id. Credits use run-scoped ledger ids: '<run_id>:<ledger id>' (for example '<run_id>:bellkeeper-300', '<run_id>:payout:<row>'). Spends use 'spend:<install_id>:<sequence>'. The server owns the balance (credits minus spends plus reversals) and refuses a spend that would go below 0. A spend the server refuses rolls back the local unlock and refunds the balance shown on the device.",
-    "equipped_avatar_name": "Last writer wins by client time in milliseconds; ties keep the server value.",
+    "records": "Union by run_id. Records are immutable: a retry with the same id and payload is a no-op; the same id with a different payload keeps the server copy and reports a conflict. Records with outcome 'active' never sync. Keep the top 10 per mode by the existing ranking.",
+    "bests": "challenge_best and practice_best are stored values merged by max; both only grow. A client that derives bests from records stores these fields alongside.",
+    "unlocked_and_lessons": "unlocked is derived on the server from accepted unlock spends plus pulse; there is no separate unlock event, so nothing is unlocked without paying. lessons merge by set union.",
+    "bounty": "Append-only events with deterministic ids, so the same action on two devices is one event: credits and in-run spends use '<run_id>:<ledger id>' from the sim's ledger (for example '<run_id>:bellkeeper-300', '<run_id>:payout:<row>', and negative entries such as a camp stake or repair at a row); skill unlocks use 'unlock:<skill>', at most once per account, so a second device's identical event is a no-op; the guest import uses 'import:<grant_id>'. The server owns the balance and refuses a spend that would take it below 0. Clients push events in run order so a run's credits fund its later spends. A refused unlock rolls back on the device: the skill re-locks, equipped returns to pulse if needed, and the shown balance is refunded. A refused in-run spend is reported in rejected but not rewound, because the run already used it; the server balance stands.",
+    "equipped_avatar_name": "Last writer wins by client time in milliseconds; ties keep the server value. A client without a name editor round-trips the server value unchanged.",
     "daily": "Per date, the first result the server accepted wins. Later results for that date are ignored."
   },
   "api": {
     "endpoint": "POST /api/sync/v1 with a JSON body; web authenticates with its cookie, native with its bearer and binding header.",
-    "pull": "{action: 'pull', course, since: revision} returns {revision, snapshot} where snapshot holds every synced field for that course.",
+    "pull": "{action: 'pull', course, since: revision} returns {revision, snapshot} with every synced field for that course, or {revision, unchanged: true} when since equals the current revision.",
     "push": "{action: 'push', course, base: revision, events: [...]} applies each event idempotently by event_id in order and returns {revision, snapshot, rejected: [{event_id, reason}]}. A client whose base is stale still has its events applied; the merge rules decide the result.",
-    "events": "record {run_id, height, score, seconds, lives, outcome, mode, daily?}; unlock {skill}; equip {skill, at}; lesson {id}; credit {event_id, amount}; spend {event_id, amount, for}; profile {avatar?, name?, at}; daily {date, number, height, perfects, lives}; import {grant_id, events: [...]}.",
+    "events": "record {run_id, height, score, seconds, lives, outcome, mode, daily?} (never outcome 'active'); credit {event_id, amount}; spend {event_id, amount, for} (event_id 'unlock:<skill>' for unlocks); equip {skill, at}; lesson {id}; best {mode, height}; profile {avatar?, name?, at}; daily {date, number, height, perfects, lives}; import {grant_id, bounty, records: [...], unlocked: [...], bests: {...}}.",
     "limits": "At most 200 events and 64 KiB per push. Strict JSON (no duplicate keys, no extra fields)."
   },
   "domains": {
-    "production": "https://carve-game.vercel.app serves the game, POST /api/sync/v1, the broker at /api/native-broker/v1, the auth callbacks, and /.well-known/apple-app-site-association and /.well-known/assetlinks.json. A custom domain can replace it later; the association files and both apps' entitlements then move with it.",
+    "production": "The final production domain, served over HTTPS without redirects: the game, POST /api/sync/v1, the broker at /api/native-broker/v1 and its provider callback /api/native-broker/callback, the native returns /native/return/ios and /native/return/android, and /.well-known/apple-app-site-association (webcredentials) and /.well-known/assetlinks.json. It is compiled into the signed apps, so it must be chosen before the first store build: moving it later breaks sign-in in every installed app until users update.",
     "staging": "A fixed Vercel staging alias chosen during setup, with its own Supabase project, Apple Services ID return URL and Google OAuth redirect. Staging data never mixes with production.",
     "gate": "The parked server refuses to run when VERCEL_ENV=production. That gate is lifted only after staging passes the shared merge vectors and a signed-in round trip on web, iOS 17.4+ and Android."
   },
   "storage": "Supabase Postgres with row-level security: players, identities, sync_events (player_id, event_id unique, kind, payload, revision), snapshots (player_id, course, revision, json). Clients never talk to Supabase directly; only the server does, with the service role.",
-  "offline": "Clients queue events locally (web IndexedDB outbox, native a checksummed file) and push them when online. Play never waits for the network.",
+  "offline": "Clients queue events locally (web IndexedDB outbox, native a checksummed file) and push them when online. Play never waits for the network. The queue holds at most 2000 events; above that, play continues locally and new record events are not queued (the top-10 cut makes old records cheap to lose), but credits, spends and imports are never dropped.",
   "deletion": "In-app account deletion on web, iOS and Android removes the player, identities, events and snapshots. The device keeps playing as a guest with its local data.",
   "privacy": "Accounts make both apps collect data linked to the player: the account id, the provider subject, and the synced gameplay fields above. The privacy policy and the App Store and Google Play data labels must be updated before release.",
-  "verification": "Shared vectors (to be added): merge cases for every rule above, run against the server and replayed by both clients' local merge before any hosted test."
+  "verification": "Shared vectors (to be added): merge cases for every rule above, run against the server and replayed by both clients' local merge before any hosted test.",
+  "native_setup": {
+    "app_ids": "iOS bundle and Android package: com.zengks.carve.",
+    "ios": "Associated Domains enabled on the explicit App ID; entitlement com.apple.developer.associated-domains = ['webcredentials:<domain>']; the AASA file lists '<TEAMID>.com.zengks.carve' under webcredentials; return URL <domain>/native/return/ios; Apple Services ID return URL <domain>/api/native-broker/callback?provider=apple.",
+    "android": "AuthReturnActivity with an autoVerify https intent filter for host <domain>, path /native/return/android; assetlinks.json grants delegate_permission/common.handle_all_urls to com.zengks.carve with the Play app-signing certificate fingerprint (and the upload key if sideloaded test builds sign in).",
+    "broker_clients": "carve-ios-v1 and carve-android-v1 (staging: carve-staging-ios-v1, carve-staging-android-v1), each with its own return URL; providers apple and google with audiences = the Apple Services ID and the Google web client.",
+    "config": "Release builds compile in only the broker origin for their environment; no secrets in the apps."
+  }
 }
