@@ -54,8 +54,8 @@ test('perfect crystal bell gives a noncurrency bonus once, survives reload and g
 test('a GOOD first catch does not consume bell mastery, and repeated perfects cannot farm it',()=>{
  const g=load(),b=g.Level.blocks.find(b=>b.bell);g.Game.flow=0;g.Journey.cooldown=20;
  g.Player.award(g.Player.quality(.45),b);assert.equal(g.Journey.cooldown,18);const score=g.Game.score;
- g.Player.award(g.Player.quality(.7),b);assert.equal(g.Game.flow,20);assert.equal(g.Journey.cooldown,14);assert.equal(g.Game.score,score);
- g.Player.award(g.Player.quality(.7),b);assert.equal(g.Game.flow,20);assert.equal(g.Journey.cooldown,14);
+ g.Player.award(g.Player.quality(.7),b);assert.equal(g.Game.flow,g.T.FLOW_GOOD+12);assert.equal(g.Journey.cooldown,14);assert.equal(g.Game.score,score);
+ g.Player.award(g.Player.quality(.7),b);assert.equal(g.Game.flow,g.T.FLOW_GOOD+12);assert.equal(g.Journey.cooldown,14);
 });
 test('perfect top launches ring the same bell through either manual touch layout',()=>{
  for(const scheme of ['one','two']){

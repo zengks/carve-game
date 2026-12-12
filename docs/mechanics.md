@@ -77,8 +77,8 @@ along the tangent with speed `|angVel| * r * POLE_FLING * (0.7 + 0.5*mul)`.
 |----------------|---------|---------|
 | `FLOW_MAX`     | 100     | Cap. Tier = `floor(flow / 20)`, clamped 0..5. |
 | `FLOW_PERFECT` | 15      | Flow gained on a perfect carve. |
-| `FLOW_GOOD`    | 8       | Flow gained on a good carve. |
-| `FLOW_WEAK`    | 3       | Flow gained on a weak carve. |
+| `FLOW_GOOD`    | 6       | Flow gained on a good carve. |
+| `FLOW_WEAK`    | 1       | Flow gained on a weak carve. |
 | `FLOW_SLIP`    | -26     | Flow change on a slip. |
 | `FLOW_DECAY`   | 5       | Passive drain per second. |
 | `FLOW_GROUND`  | 22      | Extra drain per second while running on the ground. |
