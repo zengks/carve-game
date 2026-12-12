@@ -46,7 +46,9 @@ for(const [outcome,before,after,reward] of cases){
  const reloaded=load({local,session});g=reloaded;
  assert(g.BossEncounter.active());assert(g.Game.paused);assert.equal(g.Journey.lives,before);
  const resumed=connect(g);assert(resumed);assert.equal(resumed.scheme,'one');assert.equal(resumed.hand,'left');assert.equal(resumed.run.status,outcome==='won'?'won':outcome==='lost'?'lost':'ready');
- assert(resumed.finish(outcome));assert.equal(g.Journey.lives,after);assert.equal(g.Profile.coins,coins+reward);
+ const lostBefore=g.Stats.load().lost_by_stage.reduce((a,b)=>a+b,0);
+ assert(resumed.finish(outcome));assert.equal(g.Journey.lives,after);
+ assert.equal(g.Stats.load().lost_by_stage.reduce((a,b)=>a+b,0),lostBefore+(outcome==='lost'&&g.Journey.mode==='challenge'?1:0),'a Challenge Bellkeeper defeat counts as a life lost');assert.equal(g.Profile.coins,coins+reward);
  assert(!resumed.finish(outcome),'duplicate return rejected');assert(!bridge.finish(outcome),'detached callback rejected');
  assert.equal(g.Routes.contract.state,'active');assert.deepEqual(g.Routes.contract.targets,['shard:11']);assert.equal(g.Routes.overdrive,1);assert.equal(g.Journey.cooldown,17);assert.equal(g.Game.flow,42);assert.equal(g.Player.x,position.x);assert.equal(g.Player.y,position.y);
  if(after===0){assert.equal(g.Journey.result.outcome,'gameover');assert.equal(g.RunSave.readResult().lives,0);}

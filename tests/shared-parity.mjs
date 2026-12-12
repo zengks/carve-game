@@ -15,7 +15,7 @@ const pinned = {
   'shared/expedition-daily-v1.json': 'f3bdf271240059ea6b23948ccff75b912d4eba7697917256bc77c463bdc2109e',
   'shared/fixtures/expedition-daily-v1-vectors.json': '0b3e7f68bcc859600f9ab1dddc5b9e8cb60279e80e7c3f5607de92601d3b413c',
   'shared/expedition-ghost-v1.json': '925bc128b7a21503a598e2e643636545e6046824d957831b6bd338aca2ee1ea0',
-  'shared/expedition-stats-v1.json': 'f32198f5e4f68e449aaa2223d26cb25e34dc26ddb67c7e6e910b6b3f8dbb9366',
+  'shared/expedition-stats-v1.json': 'c2d60f5a475c9934ea2005a682dc1e2d9328ae97421a8043c89f6515412c709d',
   'shared/expedition-layout-v2.json': 'ca1ae383d240c7ec0fa040a40911780a75d3e303ed3a5004970c1ad2a8d11b42',
   'shared/bellkeeper-rules.mjs': '57a5d2af1b6bcfe15977b707462350f2694ef30417c6b9ef18f0f08051ad6264',
   'shared/lantern-coaching.mjs': 'f18710958eacf1ce48ea84c51ab89785266f2f5c6d080dfdaac81b67bf1727c9',

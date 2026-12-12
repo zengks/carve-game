@@ -12,11 +12,11 @@
     "gameover": "runs that ended with all lives used",
     "banked": "runs the player banked",
     "seconds": "whole seconds of sim time across ended runs (Game Over, banked, or replaced by a new run)",
-    "lost_by_stage": "5 integers: lives lost while in Launch Garden, Wind Gap, The Fork, Second Chance, Observatory (Level.encounter at the moment of the loss)",
+    "lost_by_stage": "5 integers: Challenge lives lost while in Launch Garden, Wind Gap, The Fork, Second Chance, Observatory (Level.encounter at the moment of the loss). A Bellkeeper defeat that costs a Challenge life counts at the entry ledge, once the loss is saved.",
     "lost_by_100m": "31 integers: lives lost by height band, index min(30, floor(metres / 100)); the last band is 3000 m and above",
     "best": "highest run height in metres among ended runs"
   },
   "valid": "version is 1; first is null or a real date; days is an array of at most 60 distinct real dates; launches, runs, daily, gameover, banked, seconds and best are integers >= 0; lost_by_stage has exactly 5 and lost_by_100m exactly 31 integers >= 0.",
-  "export": "Copy play stats copies one line of JSON: {\"contract\":\"expedition-stats-v1\",\"platform\":\"web\" or \"ios\" or \"android\", ...shape fields in the order above}.",
+  "export": "Copy play stats copies one line of JSON: {\"contract\":\"expedition-stats-v1\",\"platform\":\"web\" or \"ios\" or \"android\" (other values come only from desktop dev builds), ...shape fields in the order above}.",
   "derived": "Day-2 return and retention are computed from days by whoever reads the export; the game does not compute them."
 }

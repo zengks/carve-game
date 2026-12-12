@@ -3050,6 +3050,7 @@
           if(outcome==='lost'&&Journey.mode==='challenge')Journey.lives--;
           clearTimeout(this.loadTimer);s.phase='settled';s.outcome=outcome;
           if(!RunSave.write()){s.phase='playing';s.outcome=null;Journey.lives=lives;return false;}
+          if(outcome==='lost'&&Journey.mode==='challenge')Stats.lifeLost(); // counted at the entry ledge, after the life loss is saved
           const frame=document.getElementById('boss-frame');frame.hidden=true;document.getElementById('boss-dialog').close();
           document.getElementById('pausebtn').focus?.({preventScroll:true});Game.windowFocused=!document.hidden;Input.clear();
           if(Journey.mode==='challenge'&&Journey.lives===0){Journey.finish('gameover');return true;}
