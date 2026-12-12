@@ -96,12 +96,12 @@ export function loadGame(options = {}) {
   installDomStubs(options);
   let src = options.script ?? extractScript(options.path);
   if(options.production)src=src.replace('const TESTING = true;', 'const TESTING = false;');
-  src += '\nglobalThis.__BossEncounter=BossEncounter;globalThis.__Sfx=Sfx;globalThis.__Particles=Particles;globalThis.__T=T;globalThis.__LOOK=LOOK;globalThis.__Haptics=Haptics;globalThis.__Daily=Daily;globalThis.__Level=Level;globalThis.__Player=Player;'
+  src += '\nglobalThis.__BossEncounter=BossEncounter;globalThis.__Sfx=Sfx;globalThis.__Particles=Particles;globalThis.__T=T;globalThis.__LOOK=LOOK;globalThis.__Haptics=Haptics;globalThis.__Daily=Daily;globalThis.__Ghost=Ghost;globalThis.__Level=Level;globalThis.__Player=Player;'
        + 'globalThis.__Game=Game;globalThis.__Input=Input;globalThis.__Cam=Cam;globalThis.__RunSave=RunSave;globalThis.__Journey=typeof Journey === "undefined" ? null : Journey;globalThis.__Relics=typeof Relics === "undefined" ? null : Relics;globalThis.__Avatars=Avatars;globalThis.__Terrain=Terrain;globalThis.__Routes=Routes;globalThis.__Journal=Journal;globalThis.__Profile=typeof Profile === "undefined" ? null : Profile;';
   // eslint-disable-next-line no-eval
   (0, eval)(src);
-  const { __BossEncounter: BossEncounter, __T: T, __Level: Level, __Player: Player, __Game: Game, __Input: Input, __Cam: Cam, __RunSave: RunSave, __Journey: Journey, __Profile: Profile, __Relics: Relics, __Routes: Routes, __Journal: Journal, __Terrain: Terrain, __Avatars: Avatars, __Sfx: Sfx, __Particles: Particles, __LOOK: LOOK, __Haptics: Haptics, __Daily: Daily } = globalThis;
-  return { BossEncounter, T, Level, Player, Game, Input, Cam, RunSave, Journey, Profile, Relics, Routes, Journal, Terrain, Avatars, Sfx, Particles, LOOK, Haptics, Daily };
+  const { __BossEncounter: BossEncounter, __T: T, __Level: Level, __Player: Player, __Game: Game, __Input: Input, __Cam: Cam, __RunSave: RunSave, __Journey: Journey, __Profile: Profile, __Relics: Relics, __Routes: Routes, __Journal: Journal, __Terrain: Terrain, __Avatars: Avatars, __Sfx: Sfx, __Particles: Particles, __LOOK: LOOK, __Haptics: Haptics, __Daily: Daily, __Ghost: Ghost } = globalThis;
+  return { BossEncounter, T, Level, Player, Game, Input, Cam, RunSave, Journey, Profile, Relics, Routes, Journal, Terrain, Avatars, Sfx, Particles, LOOK, Haptics, Daily, Ghost };
 }
 
 /** Begin a fresh playthrough (build level, reset player, clear scores). */

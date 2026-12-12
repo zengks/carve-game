@@ -85,6 +85,8 @@ passing.
 - [x] Daily Climb and share text (`shared/expedition-daily-v1.json`): one course
   per local calendar date, first finished run is the scored result, Copy result
   on its end panel. Owner: confirm local date rather than UTC for the BC launch.
+- [x] Daily ghost (`shared/expedition-ghost-v1.json`): the scored Daily run's path
+  replays as a faint climber on later runs of the same date. Local only.
 
 - [x] Sound volume and reduced-motion settings (Controls dialog). Reduced motion
   follows the system setting until chosen; it removes particles and UI transitions

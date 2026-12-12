@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "applies_to": "Daily Climb only (shared/expedition-daily-v1.json), because only Daily runs share a course. Presentation only: the ghost never collides or changes the sim.",
+  "record": "During a Daily run started fresh (not resumed from a save), append [round(x), round(y)] of the climber's world position each time sim time reaches the next multiple of 0.1 s, starting at 0. Stop at 12000 samples (20 minutes). A run resumed from a save records nothing.",
+  "keep": "When that run becomes the date's scored Daily result, store {version: 1, date, height, step: 0.1, xy: [x0, y0, x1, y1, ...]} as the one local ghost, replacing any earlier date's ghost. Replays never replace it.",
+  "valid": "Use a stored ghost only if version is 1, date equals the current Daily date, xy is a flat array of integers with an even length from 2 to 24000.",
+  "draw": "On a Daily run of the same date, draw the climber's avatar at 30% opacity, facing right, at the ghost position for the current sim time: linear interpolation between samples floor(t / 0.1) and the next, holding the last sample after the end. Draw it behind the climber.",
+  "storage": "Web: localStorage key carve.daily-ghost.v1. Native: its own local file. Not synced."
+}

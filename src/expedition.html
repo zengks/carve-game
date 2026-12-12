@@ -1091,6 +1091,24 @@
         share(r) { return `CARVE Daily #${this.number(r.date)} · ${r.height} m · ${r.perfects} PERFECT · ${r.lives} ${r.lives === 1 ? "life" : "lives"} left`; },
       };
 
+      // Ghost of the scored Daily run (shared/expedition-ghost-v1.json): local only, replays the same date's course.
+      const Ghost = {
+        key: "carve.daily-ghost.v1", step: 0.1, max: 12000, rec: null, saved: null,
+        // shortcut: a Daily resumed after a reload records no ghost (its early path is gone); fine for a replay aid.
+        begin(fresh) { this.rec = fresh && Journey.daily ? { date: Journey.daily, xy: [], next: 0 } : null; this.saved = Journey.daily ? this.load(Journey.daily) : null; },
+        sample() { const r = this.rec; while (r && Game.time >= r.next && r.xy.length < this.max * 2) { r.xy.push(Math.round(Player.x), Math.round(Player.y)); r.next += this.step; } },
+        load(date) {
+          let d; try { d = JSON.parse(localStorage.getItem(this.key)); } catch { return null; } // blocked or corrupt storage: no ghost
+          return d?.version === 1 && d.date === date && Array.isArray(d.xy) && d.xy.length >= 2 && d.xy.length % 2 === 0 && d.xy.length <= this.max * 2 && d.xy.every(Number.isSafeInteger) ? d : null;
+        },
+        keep(height) { const r = this.rec; if (!r || !r.xy.length) return false; try { localStorage.setItem(this.key, JSON.stringify({ version: 1, date: r.date, height, step: this.step, xy: r.xy })); } catch { return false; } return true; },
+        at(t) {
+          const xy = this.saved?.xy; if (!xy) return null;
+          const n = xy.length / 2, i = Math.max(0, t / this.step), k = Math.min(n - 1, Math.floor(i)), j = Math.min(n - 1, k + 1), f = i - k;
+          return k === j ? { x: xy[2 * k], y: xy[2 * k + 1] } : { x: lerp(xy[2 * k], xy[2 * j], f), y: lerp(xy[2 * k + 1], xy[2 * j + 1], f) };
+        },
+      };
+
       /* ----------------------------- audio (synth) ----------------------------- */
       const Sfx = {
         ctx: null,
@@ -2665,7 +2683,7 @@
           for (const id of ['paused','hud','flowwrap','coach','pausebtn','run-mode-status','expedition-status','contractline','ability','portal-enter']) show(id,false);
           show('menu',true); Game.needsRender = true; this.menuStatus();
           // The first finished Daily run of a date is its scored result; replays keep it.
-          if (result?.daily && Profile.daily?.date !== result.daily) { Profile.load(); Profile.daily = {date:result.daily, number:Daily.number(result.daily), height:result.height, perfects:result.perfects, lives:result.lives}; Profile.save(); }
+          if (result?.daily && Profile.daily?.date !== result.daily) { Profile.load(); Profile.daily = {date:result.daily, number:Daily.number(result.daily), height:result.height, perfects:result.perfects, lives:result.lives}; Profile.save(); Ghost.keep(result.height); }
           if (result) { this.result = result; RunSave.writeResult(result); this.renderResult(); }
           return true;
         },
@@ -3198,6 +3216,7 @@
         },
         start(save = true) {
           if (save) { if (this.running) Profile.record('restarted'); Journey.begin(); }
+          Ghost.begin(save);
           Terrain.reset();
           Level.build();
           Player.reset();
@@ -3306,6 +3325,7 @@
         sim(dt) {
           Level.ensure(Player.y);
           this.time += dt;
+          Ghost.sample();
           Terrain.update();
           this.noticeTime = Math.max(0, this.noticeTime - dt);
           if (this.lesson === 0 && (Input.axis() || Input.jumpBuf)) this.lesson = 1;
@@ -3461,6 +3481,7 @@
           Journey.draw(ctx);
           // particles
           Particles.draw(ctx);
+          this.drawGhost(ctx);
           // player
           this.drawPlayer(ctx);
           // popups (flip-corrected text)
@@ -3600,6 +3621,11 @@
           ctx.restore();
         },
 
+        drawGhost(ctx) {
+          const g = this.running && Journey.daily ? Ghost.at(this.time) : null; if (!g) return;
+          ctx.save(); ctx.globalAlpha = 0.3; ctx.translate(g.x + Player.w / 2, g.y + Player.h / 2);
+          Avatars.draw(ctx, Journey.avatar, 1, false); ctx.restore();
+        },
         drawPlayer(ctx) {
           const p = Player,
             cx = p.x + p.w / 2,
