@@ -1,6 +1,9 @@
 import pg from 'pg';
 import {blank, push, pull, snapshot} from '../shared/account-sync-rules.mjs';
 import {parseStrictJSON} from './strict-json.mjs';
+import {digest} from './oidc.mjs';
+import {createNativeDatabase} from './native-database.mjs';
+import {nativeConfiguration} from './native-broker.mjs';
 
 // shared/account-sync-v1.json: only Expedition course 8 syncs at launch.
 const COURSES = [8];
@@ -19,11 +22,12 @@ export function createSyncStore(connectionString) {
     (await c.query('select state from carve_shared_v1.sync_snapshots where player_id=$1 and course=$2', [player, course])).rows[0]?.state ?? snapshot(blank());
   return {
     close: () => pool.end(),
+    // Local testing only: players normally come from a verified sign-in. A push for a missing player fails.
+    ensurePlayer: player => pool.query('insert into carve_shared_v1.players(id) values($1) on conflict do nothing', [player]),
     pull: (player, course, since) => transaction(async c => pull(await load(c, player, course), since)),
     push: (player, course, events) => transaction(async c => {
       // Serializes pushes for one player and course, including the first one, before any row exists.
       await c.query('select pg_advisory_xact_lock(hashtextextended($1,0))', [`sync:${player}:${course}`]);
-      await c.query('insert into carve_shared_v1.players(id) values($1) on conflict do nothing', [player]);
       const before = await load(c, player, course);
       const seen = (await c.query('select event_id from carve_shared_v1.sync_events where player_id=$1 and course=$2', [player, course])).rows.map(r => r.event_id);
       const {state, rejected} = push({...before, seen}, events);
@@ -47,7 +51,9 @@ const count = v => Number.isSafeInteger(v) && v >= 0;
 export function createSyncHandler({store, authenticate}) {
   return async request => {
     if (request.method !== 'POST') return json(405, {error: 'method_not_allowed'});
-    const player = await authenticate(request);
+    let player;
+    try { player = await authenticate(request); }
+    catch (e) { console.error('sync sign-in check failed', e); return json(503, {error: 'unavailable'}); }
     if (typeof player !== 'string' || !UUID.test(player)) return json(401, {error: 'sign_in_required'});
     const raw = await request.text();
     if (Buffer.byteLength(raw) > MAX_BYTES) return json(413, {error: 'too_large'});
@@ -68,13 +74,27 @@ export function createSyncHandler({store, authenticate}) {
 }
 
 // The deployed entry. Production stays closed until staging passes (contract "domains.gate").
-// Until the identity broker lands, the only sign-in is a local test header, never on Vercel.
-export function createSyncEntry(env) {
+// Native apps sign in with the broker session (bearer, install binding, client alias). The test header
+// x-carve-dev-player works only with the local opt-in and never on Vercel.
+export function createSyncEntry(env, {now = () => Date.now()} = {}) {
   if (env.VERCEL_ENV === 'production' || !env.CARVE_SHARED_DATABASE_URL) return () => json(503, {error: 'accounts_not_enabled'});
-  let store = null;
-  const devAuth = env.CARVE_SYNC_DEV_AUTH === '1' && !env.VERCEL;
+  let store = null, native = null;
+  const devAuth = env.CARVE_SYNC_DEV_AUTH === '1' && !env.VERCEL, broker = nativeConfiguration(env);
+  const opaque = v => typeof v === 'string' && /^[A-Za-z0-9_-]{43}$/.test(v);
+  const getStore = () => store ??= createSyncStore(env.CARVE_SHARED_DATABASE_URL);
   return createSyncHandler({
-    store: () => store ??= createSyncStore(env.CARVE_SHARED_DATABASE_URL),
-    authenticate: async request => devAuth ? request.headers.get('x-carve-dev-player') : null,
+    store: getStore,
+    authenticate: async request => {
+      const h = request.headers;
+      if (devAuth && h.has('x-carve-dev-player')) {
+        const player = h.get('x-carve-dev-player');
+        if (UUID.test(player ?? '')) await getStore().ensurePlayer(player);
+        return player;
+      }
+      const token = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(h.get('authorization') ?? '')?.[1], binding = h.get('x-carve-native-binding'), client = h.get('x-carve-native-client');
+      if (!broker || !token || !opaque(binding) || !Object.hasOwn(broker.registry, client ?? '') || h.has('cookie') || h.has('origin')) return null;
+      native ??= createNativeDatabase(env.CARVE_SHARED_DATABASE_URL);
+      return native.player(client, digest(binding), digest(token), now());
+    },
   });
 }

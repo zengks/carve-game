@@ -109,5 +109,11 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/native/authorize",
+      "destination": "/api/native-broker/authorize"
+    }
   ]
 }

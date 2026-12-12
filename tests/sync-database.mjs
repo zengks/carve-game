@@ -16,6 +16,7 @@ const vectors = JSON.parse(readFileSync(new URL('../shared/fixtures/account-sync
 let store = createSyncStore(url);
 for (const c of vectors.merge) {
   const player = randomUUID();
+  await store.ensurePlayer(player);
   let last;
   for (const [i, events] of c.pushes.entries()) {
     last = await store.push(player, 8, events);
@@ -28,6 +29,7 @@ console.log(`PASS sync database: all ${vectors.merge.length} shared merge cases 
 
 {
   const player = randomUUID();
+  await store.ensurePlayer(player);
   await store.push(player, 8, [{kind: 'credit', event_id: 'r1:payout:5', amount: 30}]);
   await store.close(); store = createSyncStore(url); // state survives a new server instance
   const unlock = {kind: 'spend', event_id: 'unlock:wing', amount: 25, for: 'skill'};
