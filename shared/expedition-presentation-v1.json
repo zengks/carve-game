@@ -13,7 +13,7 @@
     ]
   },
   "best_marker": {
-    "best": "the stored best height in metres for the current mode (Challenge or Practice); none when it is 0",
+    "best": "the highest height in metres among saved records of the current mode, excluding the current run (the stored best already includes the current run after any mid-run save); none when it is 0",
     "world_y": "best * 10 + 64 (the height formula floor((y - 64) / 10) inverted)",
     "label": "BEST {m} m",
     "new_best_popup": "NEW BEST",

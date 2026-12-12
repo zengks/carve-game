@@ -2519,9 +2519,12 @@
               (Game.notice.startsWith('OBSERVATORY CLEARED ·') && !text.includes(' · RELIC +')))) return;
           Game.notice = text; Game.noticeTime = 5;
         },
+        // Best of earlier runs in this mode. Profile.challengeBest/best already include this run once it saves mid-run.
+        // Records keep the top 10 per mode by height, so the highest earlier run is always among them.
+        previousBest() { return Math.max(0, ...Profile.records.filter(r => (r.mode || 'practice') === this.mode && r.id !== this.id).map(r => r.height)); },
         recordPeak() {
           const cleared = this.peak < 7050 && Player.y >= 7050;
-          const best = Profile.bestFor(this.mode), was = Math.floor((this.peak - 64) / 10);
+          const best = this.previousBest(), was = Math.floor((this.peak - 64) / 10);
           this.peak = Math.max(this.peak,Player.y);
           // The peak only rises, so this fires once per run; a resumed run already above best stays quiet.
           // A popup and journal line, not a notice: notice timing is part of the shared reference vectors.
@@ -3435,7 +3438,7 @@
             ctx.scale(1 / this.dpr, -1 / this.dpr);
             ctx.globalAlpha = clamp(pu.life, 0, 1);
             ctx.fillStyle = pu.col;
-            ctx.font = "900 26px Arial";
+            ctx.font = `900 ${Math.round(Math.max(26, 20 / this.worldScale))}px Arial`; // at least 20 screen px on phones
             ctx.textAlign = "center";
             ctx.shadowColor = pu.col;
             ctx.shadowBlur = 18;
@@ -3456,13 +3459,14 @@
           return "#" + A.map((a, k) => Math.round(lerp(a, B[k], t)).toString(16).padStart(2, "0")).join("");
         },
         drawBest(ctx, span) {
-          const best = this.running ? Profile.bestFor(Journey.mode) : 0, y = best * 10 + 64;
+          const best = this.running ? Journey.previousBest() : 0, y = best * 10 + 64;
           if (best <= 0 || Math.abs(y - Cam.y) > span) return;
           ctx.save();
           ctx.strokeStyle = '#ffcf4d'; ctx.globalAlpha = 0.55; ctx.lineWidth = 3; ctx.setLineDash([18, 12]);
           ctx.beginPath(); ctx.moveTo(Cam.x - span, y); ctx.lineTo(Cam.x + span, y); ctx.stroke();
-          ctx.setLineDash([]); ctx.globalAlpha = 0.9; ctx.translate(Cam.x - span / 2 + 12, y + 10); ctx.scale(1 / this.dpr, -1 / this.dpr);
-          ctx.fillStyle = '#ffcf4d'; ctx.font = '800 16px Arial'; ctx.textAlign = 'left'; ctx.fillText(`BEST ${best} m`, 0, 0);
+          // Label sized in screen pixels; the world is drawn at 0.375 scale on a 375 px phone.
+          ctx.setLineDash([]); ctx.globalAlpha = 0.9; ctx.translate(Cam.x - span / 2 + 12 / this.worldScale, y + 8 / this.worldScale); ctx.scale(1 / this.dpr, -1 / this.dpr);
+          ctx.fillStyle = '#ffcf4d'; ctx.font = `800 ${Math.round(13 / this.worldScale)}px Arial`; ctx.textAlign = 'left'; ctx.fillText(`BEST ${best} m`, 0, 0);
           ctx.restore();
         },
         stars(ctx, W, H, warm) {

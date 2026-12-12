@@ -155,6 +155,7 @@ test('passing the stored best height shows NEW BEST once per run, and never on a
  g.Journey.finish('banked');document.getElementById('challenge-retry').onclick();assert.equal(g.Profile.challengeBest,200);
  g.Player.y=2064;g.Journey.recordPeak();assert.equal(notices(),0,'matching the best is not a new best');
  g.Player.y=2074;g.Journey.recordPeak();assert.equal(g.Journal.entries[0],'NEW BEST · above your 200 m');assert.equal(g.Game.popups.at(-1).text,'NEW BEST');
- g.Player.y=3064;g.Journey.recordPeak();assert.equal(notices(),1,'once per run');
+ g.RunSave.write();assert.equal(g.Profile.challengeBest,201,'a mid-run save raises the stored best');assert.equal(g.Journey.previousBest(),200,'the marker keeps the earlier best');
+ g.Player.y=3064;g.Journey.recordPeak();assert.equal(notices(),1,'once per run, even after a mid-run save');
 });
 console.log(`${passed} challenge checks passed`);
