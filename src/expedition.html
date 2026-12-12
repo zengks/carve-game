@@ -771,7 +771,7 @@
       <div class="rift-body"><h2 id="controls-title">Choose your controls</h2>
       <div class="control-options"><button class="btn ghost" id="controls-one" aria-pressed="false">One thumb</button><button class="btn ghost" id="controls-two" aria-pressed="false">Two thumbs</button><button class="btn ghost" id="controls-keyboard" aria-pressed="true">Keyboard</button></div>
       <div class="control-options"><button class="btn ghost" id="controls-left" aria-pressed="false">Left hand</button><button class="btn ghost" id="controls-right" aria-pressed="true">Right hand</button></div>
-      <div class="control-options"><label for="volume">Sound volume</label><input type="range" id="volume" min="0" max="100" step="5" value="100"><button class="btn ghost" id="controls-motion" aria-pressed="false">Reduce motion</button></div>
+      <div class="control-options"><label for="volume">Sound volume</label><input type="range" id="volume" min="0" max="100" step="5" value="100"><button class="btn ghost" id="controls-motion" aria-pressed="false">Reduce motion</button><button class="btn ghost hidden" id="controls-vibration" aria-pressed="true">Vibration</button></div>
       <p>One thumb: hold to catch or charge, drag to steer, release to launch. Press again for each catch. On a platform, hold and release to jump.</p>
       <p>Two thumbs: steer with the left, hold/release CARVE with the right. JUMP is also available. Touch grips stay still until release; holding too long slips. Use skills and Surge between launches.</p>
       <p>Handedness moves the one-thumb pad and action buttons. Settings stay on this device. Changes during a run leave it paused until you choose Resume.</p></div>
@@ -885,7 +885,7 @@
       const MEMORY_PREVIEW = FLOW_TRIAL ? 3.2 : 2.5;
       const RELIC_TRIAL = TESTING && typeof location !== 'undefined' && new URLSearchParams(location.search).get('relics') === '1';
       const CONTROL_KEY = LIVING_PLATFORMS ? 'carve.terrain.controls.v1' : FLOW_TRIAL ? 'carve.flow.controls.v1' : RELIC_TRIAL ? 'carve.relic-trial.controls.v1' : 'carve.controls.v1';
-      const VOLUME_KEY = 'carve.audio.volume.v1', MOTION_KEY = 'carve.motion.reduced.v1';
+      const VOLUME_KEY = 'carve.audio.volume.v1', MOTION_KEY = 'carve.motion.reduced.v1', VIBRATION_KEY = 'carve.vibration.v1';
       const AUDIO_KEY = LIVING_PLATFORMS ? 'carve.terrain.audio.v1' : FLOW_TRIAL ? 'carve.flow.muted.v1' : RELIC_TRIAL ? 'carve.relic-trial.muted' : 'carve.expedition.muted';
       /* ============================================================================
    CARVE — a momentum / "drift-as-grip" vertical climber.
@@ -1059,6 +1059,25 @@
         },
       };
 
+      // Mirrors shared/expedition-presentation-v1.json (tests/shared-parity.mjs checks it); presentation only.
+      const LOOK = {
+        tips: [
+          "Let go when the charge turns gold. PERFECT catches fill Flow, and Flow makes you steer faster.",
+          "Drag toward the far wall before you let go. A straight launch can fall short of the gap.",
+          "Touch a gold wall first. It moves the place you come back to before you try the riskier line.",
+          "Missed a wall? Press and hold again while falling to catch the rescue wall below.",
+          "Stop on a broad ledge and read the next line before you launch.",
+        ],
+        sky: { band: 500, blend: 60, top: ["#0a1130", "#0b2a36", "#1d1440", "#2a1a10", "#0f2a1c"], middle: ["#070a18", "#06161f", "#110a26", "#1a0f0a", "#081a12"], bottom: "#04060f" },
+        haptics: { jump: 8, latch: 12, slip: 35, land: 6, perfect: 20 },
+        flash: { color: "#ffcf4d", alpha: 0.16, seconds: 0.12 },
+      };
+      const Haptics = {
+        on: true,
+        // navigator.vibrate exists on Android browsers only; elsewhere this is a no-op.
+        pulse(name) { if (this.on && typeof navigator.vibrate === "function") navigator.vibrate(LOOK.haptics[name]); },
+      };
+
       /* ----------------------------- audio (synth) ----------------------------- */
       const Sfx = {
         ctx: null,
@@ -1120,13 +1139,16 @@
           s.start(t);
         },
         jump() {
+          Haptics.pulse("jump");
           this.tone(420, 0.12, "square", 0.18, 720);
         },
         latch() {
+          Haptics.pulse("latch");
           this.noise(0.12, 0.12);
           this.tone(180, 0.1, "sawtooth", 0.12, 260);
         },
         perfect(combo) {
+          Haptics.pulse("perfect");
           const base = 620 + Math.min(12, combo) * 55;
           this.tone(base, 0.18, "triangle", 0.32, base * 1.5);
           this.tone(base * 2, 0.16, "sine", 0.16);
@@ -1138,6 +1160,7 @@
           this.tone(300, 0.1, "sine", 0.14, 340);
         },
         slip() {
+          Haptics.pulse("slip");
           this.tone(220, 0.22, "sawtooth", 0.2, 90);
           this.noise(0.18, 0.15);
         },
@@ -1145,6 +1168,7 @@
           this.tone(300, 0.25, "square", 0.22, 900);
         },
         land() {
+          Haptics.pulse("land");
           this.noise(0.06, 0.1);
         },
       };
@@ -1814,6 +1838,7 @@
           const tier = Game.tier();
           if (q.n === "perfect") {
             Sfx.perfect(Game.combo);
+            if (!Game.reducedMotion) Game.flashAt = performance.now();
             Cam.kick(0.5);
             Particles.burst(
               this.x + this.w / 2,
@@ -2494,9 +2519,16 @@
               (Game.notice.startsWith('OBSERVATORY CLEARED ·') && !text.includes(' · RELIC +')))) return;
           Game.notice = text; Game.noticeTime = 5;
         },
+        // Best of earlier runs in this mode. Profile.challengeBest/best already include this run once it saves mid-run.
+        // Records keep the top 10 per mode by height, so the highest earlier run is always among them.
+        previousBest() { return Math.max(0, ...Profile.records.filter(r => (r.mode || 'practice') === this.mode && r.id !== this.id).map(r => r.height)); },
         recordPeak() {
           const cleared = this.peak < 7050 && Player.y >= 7050;
+          const best = this.previousBest(), was = Math.floor((this.peak - 64) / 10);
           this.peak = Math.max(this.peak,Player.y);
+          // The peak only rises, so this fires once per run; a resumed run already above best stays quiet.
+          // A popup and journal line, not a notice: notice timing is part of the shared reference vectors.
+          if (best > 0 && was <= best && Math.floor((this.peak - 64) / 10) > best) { Journal.log(`NEW BEST · above your ${best} m`); Game.popup('NEW BEST', Player.x + Player.w / 2, Player.y + Player.h + 40, '#ffcf4d'); }
           if (cleared) this.notify('OBSERVATORY CLEARED · five sections complete · keep climbing in Endless Frontier');
         },
         init() {
@@ -2599,7 +2631,7 @@
           }
           this.peak = Math.max(this.peak,Player.y);
           this.lives = Math.max(0,this.lives - 1); Input.clear();
-          if (this.lives === 0) { this.endCause = `${fall ? 'Fell' : 'Hit spikes'} in ${Level.encounter(Player.y).name}`; this.finish('gameover'); return true; }
+          if (this.lives === 0) { const at = Level.encounter(Player.y); this.endCause = `${fall ? 'Fell' : 'Hit spikes'} in ${at.name}`; this.endTip = LOOK.tips[Level.encounters.indexOf(at)]; this.finish('gameover'); return true; }
           this.notify(`${fall ? 'FALL' : 'SPIKES'} · ${this.lives} ${this.lives === 1 ? 'life' : 'lives'} left · checkpoint recovery${contractLost?' · contract stake lost':''}`,true);
           return false;
         },
@@ -2619,7 +2651,7 @@
           const before = Math.max(0,...Profile.records.filter(x => x.mode === 'challenge' && x.id !== r.id).map(x => x.height));
           const vsBest = r.height > before ? (before ? `New best, ${r.height - before} m above your previous ${before} m.` : 'First recorded climb.') : r.height === before ? 'Matched your best.' : `${before - r.height} m short of your best (${before} m).`;
           document.getElementById('challenge-result-title').textContent = r.outcome === 'gameover' ? 'GAME OVER' : 'CHALLENGE BANKED';
-          document.getElementById('challenge-result-copy').textContent = r.outcome === 'gameover' ? `${this.endCause ? this.endCause + '. ' : ''}All 3 lives used. ${vsBest}` : `Run banked with ${r.lives} ${r.lives === 1 ? 'life' : 'lives'} left. ${vsBest}`;
+          document.getElementById('challenge-result-copy').textContent = r.outcome === 'gameover' ? `${this.endCause ? this.endCause + '. ' : ''}All 3 lives used. ${vsBest}${this.endTip ? ' Tip: ' + this.endTip : ''}` : `Run banked with ${r.lives} ${r.lives === 1 ? 'life' : 'lives'} left. ${vsBest}`;
           for (const [id,value] of Object.entries({height:r.height + ' m',score:r.score,time:r.time.toFixed(1) + ' s',rifts:r.portals})) document.getElementById('challenge-result-' + id).textContent = String(value);
           document.getElementById('challenge-result-wallet').textContent = Profile.storageAvailable ? `${Profile.coins} bounty · Bounty and unlocks are kept. Practice and Challenge records are separate.` : 'Storage is unavailable; progress may be temporary.';
           if(RELIC_TRIAL)document.getElementById('challenge-result-wallet').textContent+=' Trial relics: '+(r.relics.owned.map(id=>Relics.catalog[id].name).join(', ')||'none')+'.';
@@ -2627,7 +2659,7 @@
         },
         dismissResult() {
           if (!this.result) return;
-          this.result = null; this.endCause = null; RunSave.clear(); document.getElementById('challenge-result').close();
+          this.result = null; this.endCause = null; this.endTip = null; RunSave.clear(); document.getElementById('challenge-result').close();
         },
         floor() { return Math.max(0,Math.floor((this.peak - 150) / 230) - 30); },
         eligible(row) { return row >= this.floor(); },
@@ -3080,6 +3112,7 @@
         combo: 0,
         bestChain: 0,
         perfects: 0,
+        flashAt: null,
         time: 0,
         best: 0,
         popups: [],
@@ -3352,10 +3385,10 @@
           const tier = this.tier(),
             warm = tier / 5;
           // sky
-          const g = ctx.createLinearGradient(0, 0, 0, H);
-          g.addColorStop(0, mix("#0a1130", "#2a0d2e", warm));
-          g.addColorStop(0.55, mix("#070a18", "#1a0820", warm));
-          g.addColorStop(1, "#04060f");
+          const g = ctx.createLinearGradient(0, 0, 0, H), m = Math.max(0, (Cam.y - 64) / 10);
+          g.addColorStop(0, mix(this.skyAt(LOOK.sky.top, m), "#2a0d2e", warm));
+          g.addColorStop(0.55, mix(this.skyAt(LOOK.sky.middle, m), "#1a0820", warm));
+          g.addColorStop(1, LOOK.sky.bottom);
           ctx.fillStyle = g;
           ctx.fillRect(0, 0, W, H);
           this.stars(ctx, W, H, warm);
@@ -3392,6 +3425,7 @@
           for (const p of Level.poles) {
             this.drawPole(ctx, p);
           }
+          this.drawBest(ctx, W / z);
           Journey.draw(ctx);
           // particles
           Particles.draw(ctx);
@@ -3404,7 +3438,7 @@
             ctx.scale(1 / this.dpr, -1 / this.dpr);
             ctx.globalAlpha = clamp(pu.life, 0, 1);
             ctx.fillStyle = pu.col;
-            ctx.font = "900 26px Arial";
+            ctx.font = `900 ${Math.round(Math.max(26, 20 / this.worldScale))}px Arial`; // at least 20 screen px on phones
             ctx.textAlign = "center";
             ctx.shadowColor = pu.col;
             ctx.shadowBlur = 18;
@@ -3413,6 +3447,26 @@
           }
           ctx.globalAlpha = 1;
           ctx.shadowBlur = 0;
+          ctx.restore();
+          // Render-only flash after a rewarded PERFECT; the sim never waits for it.
+          const flash = this.flashAt === null ? 0 : LOOK.flash.alpha * (1 - (performance.now() - this.flashAt) / 1000 / LOOK.flash.seconds);
+          if (flash > 0) { ctx.globalAlpha = flash; ctx.fillStyle = LOOK.flash.color; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; } else this.flashAt = null;
+        },
+        // Sky colour for a height band (shared/expedition-presentation-v1.json), blending into the next band.
+        skyAt(list, m) {
+          const { band, blend } = LOOK.sky, i = Math.floor(m / band), t = clamp((m - (i + 1) * band + blend) / blend, 0, 1);
+          const A = hex2rgb(list[i % list.length]), B = hex2rgb(list[(i + 1) % list.length]);
+          return "#" + A.map((a, k) => Math.round(lerp(a, B[k], t)).toString(16).padStart(2, "0")).join("");
+        },
+        drawBest(ctx, span) {
+          const best = this.running ? Journey.previousBest() : 0, y = best * 10 + 64;
+          if (best <= 0 || Math.abs(y - Cam.y) > span) return;
+          ctx.save();
+          ctx.strokeStyle = '#ffcf4d'; ctx.globalAlpha = 0.55; ctx.lineWidth = 3; ctx.setLineDash([18, 12]);
+          ctx.beginPath(); ctx.moveTo(Cam.x - span, y); ctx.lineTo(Cam.x + span, y); ctx.stroke();
+          // Label sized in screen pixels; the world is drawn at 0.375 scale on a 375 px phone.
+          ctx.setLineDash([]); ctx.globalAlpha = 0.9; ctx.translate(Cam.x - span / 2 + 12 / this.worldScale, y + 8 / this.worldScale); ctx.scale(1 / this.dpr, -1 / this.dpr);
+          ctx.fillStyle = '#ffcf4d'; ctx.font = `800 ${Math.round(13 / this.worldScale)}px Arial`; ctx.textAlign = 'left'; ctx.fillText(`BEST ${best} m`, 0, 0);
           ctx.restore();
         },
         stars(ctx, W, H, warm) {
@@ -3622,6 +3676,11 @@
           const savedMotion = stored(MOTION_KEY);
           this.setReducedMotion(savedMotion === null ? matchMedia("(prefers-reduced-motion: reduce)").matches : savedMotion === "true", false);
           motion.onclick = () => this.setReducedMotion(!Particles.off);
+          const vibration = document.getElementById("controls-vibration");
+          const setVibration = on => { Haptics.on = on; vibration.setAttribute("aria-pressed", String(on)); };
+          setVibration(stored(VIBRATION_KEY) !== "false");
+          show("controls-vibration", typeof navigator.vibrate === "function"); // no browser vibration on iPhone; native covers it
+          vibration.onclick = () => { setVibration(!Haptics.on); keep(VIBRATION_KEY, String(Haptics.on)); if (Haptics.on) Haptics.pulse("perfect"); };
           document.getElementById("play").onclick = () => {
             if (PreviousProgress.pending) { PreviousProgress.open(); return; }
             Sfx.resume();

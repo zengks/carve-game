@@ -78,6 +78,11 @@ passing.
 
 ### 4. Minimum polish
 
+- [x] Tier 1 feel, from `shared/expedition-presentation-v1.json`: a stage tip on
+  Game Over, a best-height line and NEW BEST popup, sky colour bands every 500 m,
+  and a render-only flash plus vibration on PERFECT (Vibration setting where the
+  browser supports it). Native mirrors the same file.
+
 - [x] Sound volume and reduced-motion settings (Controls dialog). Reduced motion
   follows the system setting until chosen; it removes particles and UI transitions
   and holds the camera during camp, Skyhook and recovery returns. Native matches,

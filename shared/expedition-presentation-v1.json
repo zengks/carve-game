@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "applies_to": "Expedition presentation only: text, colours and haptics. Nothing here changes the sim, a course or a save.",
+  "death_tips": {
+    "keyed_by": "stage index from Level.encounter at the moment the last life was lost (Launch Garden, Wind Gap, The Fork, Second Chance, Observatory)",
+    "format": "Game Over copy ends with 'Tip: ' + tip",
+    "tips": [
+      "Let go when the charge turns gold. PERFECT catches fill Flow, and Flow makes you steer faster.",
+      "Drag toward the far wall before you let go. A straight launch can fall short of the gap.",
+      "Touch a gold wall first. It moves the place you come back to before you try the riskier line.",
+      "Missed a wall? Press and hold again while falling to catch the rescue wall below.",
+      "Stop on a broad ledge and read the next line before you launch."
+    ]
+  },
+  "best_marker": {
+    "best": "the highest height in metres among saved records of the current mode, excluding the current run (the stored best already includes the current run after any mid-run save); none when it is 0",
+    "world_y": "best * 10 + 64 (the height formula floor((y - 64) / 10) inverted)",
+    "label": "BEST {m} m",
+    "new_best_popup": "NEW BEST",
+    "new_best_journal": "NEW BEST · above your {m} m",
+    "new_best_when": "once per run, on the first frame the run's peak height in metres goes above best: a gold (#ffcf4d) world popup above the climber plus a journal line. Not a HUD notice, because notice timing is part of the reference vectors."
+  },
+  "sky": {
+    "band_m": 500,
+    "blend_m": 60,
+    "rule": "band = floor(height_m / band_m). Top and middle sky colours come from index band % 5. In the last blend_m metres before the next band, lerp linearly toward the next band's colours. The existing Flow-tier warm tint is applied on top, unchanged.",
+    "top": ["#0a1130", "#0b2a36", "#1d1440", "#2a1a10", "#0f2a1c"],
+    "middle": ["#070a18", "#06161f", "#110a26", "#1a0f0a", "#081a12"],
+    "bottom": "#04060f"
+  },
+  "haptics_ms": {
+    "jump": 8,
+    "latch": 12,
+    "slip": 35,
+    "land": 6,
+    "perfect": 20,
+    "rule": "Only when the Vibration setting is on (default on). Vibration is its own setting, independent of Reduce motion."
+  },
+  "perfect_flash": {
+    "color": "#ffcf4d",
+    "alpha": 0.16,
+    "seconds": 0.12,
+    "rule": "A full-screen overlay that fades linearly from alpha to 0 over seconds after a rewarded PERFECT catch. Drawn by the renderer only; never pauses or slows the sim. Skipped under Reduce motion."
+  },
+  "perfect_pitch": "base = 620 + min(12, combo) * 55 Hz; triangle base->base*1.5 over 0.18 s plus sine base*2 for 0.16 s (unchanged from earlier builds)"
+}
