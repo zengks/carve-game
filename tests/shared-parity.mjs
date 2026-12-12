@@ -22,7 +22,7 @@ const pinned = {
   'shared/fixtures/lantern-coaching-v1.json': '4faf3a876caecfe0267aeab88e0acabc427c62f4b520d5ed5be9ac10b7a4fc41',
   'shared/fixtures/lantern-parity-v1.json': '92a6d3a021042862e0472d3b761fb2b93864207f050d81116095e6e51bac4347',
 };
-const T_SHA = '03b4f9aad971a5abaa9d6dd2b5e409abd6b091dd6312568ac3fa7d5bcf2faf6b';
+const T_SHA = 'c701c76ad9703e9ac202d5dc8b2c10b641fd3b401d254c9a99b048322272c891';
 
 for (const [path, hash] of Object.entries(pinned)) {
   assert.equal(sha(readFileSync(new URL('../' + path, import.meta.url))), hash, `${path} changed; native mirrors it`);
