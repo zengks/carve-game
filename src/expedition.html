@@ -637,6 +637,9 @@
       #controls-dialog .control-options { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
       #controls-dialog .control-options .btn { flex:1; min-width:110px; margin:0; padding:12px; font-size:12px; }
       #controls-dialog [aria-pressed="true"] { border-color:var(--gold); color:var(--gold); }
+      #controls-dialog .control-options label { align-self:center; font-size:12px; }
+      #controls-dialog .control-options input[type="range"] { flex:2; min-width:110px; accent-color:var(--gold); }
+      body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after { transition:none !important; animation:none !important; }
       @media(max-height:480px) {
         .one-thumb #one-pad { height:94px; bottom:12px; }
         .one-thumb #one-pad { gap:4px; font-size:12px; }
@@ -765,6 +768,7 @@
       <div class="rift-body"><h2 id="controls-title">Choose your controls</h2>
       <div class="control-options"><button class="btn ghost" id="controls-one" aria-pressed="false">One thumb</button><button class="btn ghost" id="controls-two" aria-pressed="false">Two thumbs</button><button class="btn ghost" id="controls-keyboard" aria-pressed="true">Keyboard</button></div>
       <div class="control-options"><button class="btn ghost" id="controls-left" aria-pressed="false">Left hand</button><button class="btn ghost" id="controls-right" aria-pressed="true">Right hand</button></div>
+      <div class="control-options"><label for="volume">Sound volume</label><input type="range" id="volume" min="0" max="100" step="5" value="100"><button class="btn ghost" id="controls-motion" aria-pressed="false">Reduce motion</button></div>
       <p>One thumb: hold to catch or charge, drag to steer, release to launch. Press again for each catch. On a platform, hold and release to jump.</p>
       <p>Two thumbs: steer with the left, hold/release CARVE with the right. JUMP is also available. Touch grips stay still until release; holding too long slips. Use skills and Surge between launches.</p>
       <p>Handedness moves the one-thumb pad and action buttons. Settings stay on this device. Changes during a run leave it paused until you choose Resume.</p></div>
@@ -878,6 +882,7 @@
       const MEMORY_PREVIEW = FLOW_TRIAL ? 3.2 : 2.5;
       const RELIC_TRIAL = TESTING && typeof location !== 'undefined' && new URLSearchParams(location.search).get('relics') === '1';
       const CONTROL_KEY = LIVING_PLATFORMS ? 'carve.terrain.controls.v1' : FLOW_TRIAL ? 'carve.flow.controls.v1' : RELIC_TRIAL ? 'carve.relic-trial.controls.v1' : 'carve.controls.v1';
+      const VOLUME_KEY = 'carve.audio.volume.v1', MOTION_KEY = 'carve.motion.reduced.v1';
       const AUDIO_KEY = LIVING_PLATFORMS ? 'carve.terrain.audio.v1' : FLOW_TRIAL ? 'carve.flow.muted.v1' : RELIC_TRIAL ? 'carve.relic-trial.muted' : 'carve.expedition.muted';
       /* ============================================================================
    CARVE — a momentum / "drift-as-grip" vertical climber.
@@ -1056,13 +1061,15 @@
         ctx: null,
         master: null,
         muted: false,
+        volume: 1,
+        setVolume(v) { this.volume = v; if (this.master) this.master.gain.value = 0.5 * v; },
         ensure() {
           if (this.ctx) return;
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return;
           this.ctx = new AC();
           this.master = this.ctx.createGain();
-          this.master.gain.value = 0.5;
+          this.master.gain.value = 0.5 * this.volume;
           this.master.connect(this.ctx.destination);
         },
         resume() {
@@ -1143,7 +1150,9 @@
       const Particles = {
         pool: [],
         max: 600,
+        off: false, // reduced motion: no particle effects
         emit(x, y, vx, vy, life, size, color) {
+          if (this.off) return;
           let p = this.pool.find((p) => !p.a);
           if (!p) {
             if (this.pool.length >= this.max) return;
@@ -3134,8 +3143,10 @@
         startReturn(receipt) {
           Input.clear();this.acc=0;this.paused=true;show('paused',false);
           if(!this.windowFocused||document.hidden){show('paused',true);return;}
-          this.returning={elapsed:0,duration:receipt.duration||1,camp:receipt.camp,origin:receipt.origin,target:{x:Cam.x,y:Cam.y}};
-          Cam.x=receipt.origin.x;Cam.y=receipt.origin.y;
+          // Reduced motion keeps the return notice but holds the camera on the destination instead of gliding.
+          const origin=this.reducedMotion?{x:Cam.x,y:Cam.y}:receipt.origin;
+          this.returning={elapsed:0,duration:receipt.duration||1,camp:receipt.camp,origin,target:{x:Cam.x,y:Cam.y}};
+          Cam.x=origin.x;Cam.y=origin.y;
           document.getElementById('return-label').textContent=receipt.kind==='recovery'?'CHECKPOINT RECOVERY':receipt.kind==='camp'?'STOPPING AT CAMP':receipt.kind==='hook'?'SKYHOOK TRANSFER':'RETURNING TO THE CLIMB';
           document.getElementById('return-title').textContent=receipt.to+' m · safe ledge';
           document.getElementById('return-copy').textContent=receipt.kind==='recovery'?(Journey.mode==='challenge'?'Returning to your checkpoint after losing one life. '+Journey.lives+' of 3 lives remain. ':'Returning to your checkpoint. Testing Practice has unlimited recovery. ')+'Your height record is kept.':receipt.kind==='camp'?'Taking a safe rest at the nearby beacon. Read your contract choices before continuing.':receipt.kind==='boss'?'Back at the exact ledge where you entered. Your Expedition height, skill charges and camp contract are unchanged. Fresh input controls the next jump.':receipt.kind==='hook'?'Your hook carries you to a safe anchor. Fresh input controls the next catch.':receipt.success?'Your rift shortcut carries you to this ledge. Fresh input will control the next jump.':'Returning to the checkpoint route after the rift setback. Your best height is kept. Fresh input controls the next jump.';
@@ -3563,6 +3574,23 @@
             this.syncMute();
             if (!Sfx.muted) Sfx.resume();
           };
+          // Storage can be blocked (private modes); the defaults below then apply for this visit.
+          const stored = key => { try { return localStorage.getItem(key); } catch { return null; } };
+          const keep = (key, value) => { try { localStorage.setItem(key, value); } catch { return false; } return true; };
+          const volume = document.getElementById("volume");
+          const savedVolume = Number(stored(VOLUME_KEY) ?? 100);
+          volume.value = String(savedVolume >= 0 && savedVolume <= 100 ? savedVolume : 100);
+          Sfx.setVolume(Number(volume.value) / 100);
+          volume.oninput = () => { Sfx.setVolume(Number(volume.value) / 100); keep(VOLUME_KEY, volume.value); };
+          const motion = document.getElementById("controls-motion");
+          this.setReducedMotion = (on, persist = true) => {
+            this.reducedMotion = on; Particles.off = on; if (on) for (const p of Particles.pool) p.a = false;
+            motion.setAttribute("aria-pressed", String(on)); document.body.classList.toggle("reduce-motion", on);
+            if (persist) keep(MOTION_KEY, String(on));
+          };
+          const savedMotion = stored(MOTION_KEY);
+          this.setReducedMotion(savedMotion === null ? matchMedia("(prefers-reduced-motion: reduce)").matches : savedMotion === "true", false);
+          motion.onclick = () => this.setReducedMotion(!Particles.off);
           document.getElementById("play").onclick = () => {
             if (PreviousProgress.pending) { PreviousProgress.open(); return; }
             Sfx.resume();

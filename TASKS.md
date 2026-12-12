@@ -15,12 +15,13 @@ history (`git log -- TASKS.md`) and in `docs/`.
 - Not yet done anywhere: observed new-player sessions, physical-device
   qualification, store accounts, privacy policy.
 
-## Launch scope (proposed)
+## Launch scope (decided 2026-12-11)
 
-1.0 ships free, guest-only, with local saves and records. Accounts, cloud sync
-and monetization come after launch, once real players show retention. This
-keeps the store review surface small (no sign-in, no purchases, no data leaving
-the device). Owner to confirm.
+- 1.0 ships free and guest-only, with local saves and records. Accounts, cloud
+  sync and monetization come after launch, once real players show retention.
+- Before launch, fix the course repeating every ~690 m. The second boss and
+  long-term goals come in updates after launch.
+- Web release first, then a BC (Canada) soft launch on iOS and Android.
 
 ## Parity rule
 
@@ -54,31 +55,45 @@ passing.
 - [x] Web CI test pinning `shared/` fixture hashes and a `T` snapshot
   (`tests/shared-parity.mjs`). Course geometry is seeded per run, so it is not pinned.
 
-### 2. First-time players (both platforms)
+### 2. Course variety (both platforms)
+
+- [ ] Stop the course repeating every ~690 m: a versioned segment library in
+  `shared/`, mirrored by native. Old course versions stay readable.
+
+### 3. First-time players (both platforms)
 
 - [ ] Observe 5–8 unfamiliar players on web and phone; fix what blocks them.
 - [ ] Simplify the first screen (coach text, rift prompt and skill card compete).
 - [ ] Decide Bellkeeper physics: keep its own (gravity 880, wider timing window)
   and signal the change, or adopt Expedition's (a versioned shared change).
 
-### 3. Minimum polish
+### 4. Minimum polish
 
-- [ ] Sound volume and reduced-motion settings (shake, glow).
-- [ ] Profile frame times on a low-end phone; fix hitches (per-second save
-  writes, `shadowBlur`, per-sound buffer allocation are the suspects).
+- [x] Sound volume and reduced-motion settings (Controls dialog). Reduced motion
+  follows the system setting until chosen; it removes particles and UI transitions
+  and holds the camera during camp, Skyhook and recovery returns. Native matches,
+  except it defaults to off (Godot cannot read the OS setting on mobile).
+- [ ] Profile frame times on a real low-end phone. Measured 2026-12-11: a run
+  save is 895 bytes and 0.01 ms, a sim step 0.006 ms, and per-frame script time
+  about 0.4 ms on desktop; the canvas is capped at 2x pixel ratio. No CPU hot
+  spot remains, so the open risk is GPU fill from `shadowBlur` glows, which only
+  a device can show.
 
-### 4. Native parity and release (`carve-mobile`)
+### 5. Native parity and release (`carve-mobile`)
 
-- [ ] Avatars, audio and named regions.
+- [x] Avatars, audio and named regions (carve-mobile main, 2026-12-11).
 - [ ] Fix the iOS Release soak watchdog failure.
 - [ ] Physical phone and tablet qualification.
-- [ ] Release app identity (bundle/application IDs, app name, start scene).
+- [x] Release app identity: `com.zengks.carve` "CARVE" 1.0.0 (1), Expedition only;
+  Android release has no INTERNET permission.
 - [ ] Apple Developer Program and Google Play Console accounts.
 - [ ] Store listings: name, description, screenshots, icon, age rating.
 
-### 5. Legal and publishing
+### 6. Legal and publishing
 
-- [ ] Privacy policy URL (check each store's current requirement; plan on
+- [ ] Privacy policy URL — draft in PR #32 (`docs/privacy-policy-draft.md`),
+  needs owner details and native confirmation.
+  Privacy policy URL (check each store's current requirement; plan on
   needing one even with no data collection) and matching App Store privacy label / Play data-safety form.
 - [ ] Web 1.0 release from `main`; then BC (Canada) soft launch on iOS and Android.
 - [ ] Privacy-respecting retention measurement with success and stop criteria
@@ -86,11 +101,11 @@ passing.
 
 ## After launch
 
-- Content depth: a segment library so the course stops repeating every ~690 m,
-  more milestone encounters (e.g. 600 m, 900 m), long-term goals (cosmetic
+- Content depth: more milestone encounters (e.g. 600 m, 900 m), long-term goals (cosmetic
   unlocks, achievements, daily seeded climb), music from the preview auditions.
 - Accounts and cloud sync: a whole-save sync contract agreed by both platforms,
-  then the parked account stack.
+  then the parked account stack. Decide where the chosen climber lives: web keeps
+  it in Profile; native keeps it with device settings (`user://settings-v1.json`).
 - Monetization: one model from `docs/expedition.md`, after retention data.
   Native digital goods must use App Store and Google Play billing with restore.
 - Settings: colourblind palette, key remapping, graphics quality; offline web play.
