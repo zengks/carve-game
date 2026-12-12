@@ -8,7 +8,7 @@ for(const env of [{},{VERCEL_ENV:'production',CARVE_NATIVE_CLIENTS:'{}'}]){
  const handler=createNativeBrokerHandler({env});const server=createServer(handler);
  try{
   await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
-  for(const path of ['/api/native-broker/v1','/native/authorize','/api/native-broker/callback']){
+  for(const path of ['/api/native-broker/v1','/native/authorize','/api/native-broker/callback/google']){
    const r=await fetch(origin+path);assert.equal(r.status,503);assert.deepEqual(await r.json(),{contract_version:1,error:'not_configured'});
    assert.equal(r.headers.get('cache-control'),'no-store');assert.equal(r.headers.get('referrer-policy'),'no-referrer');assert(!r.headers.has('set-cookie'));assert(!r.headers.has('access-control-allow-origin'));
   }

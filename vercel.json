@@ -114,6 +114,18 @@
     {
       "source": "/native/authorize",
       "destination": "/api/native-broker/authorize"
+    },
+    {
+      "source": "/.well-known/apple-app-site-association",
+      "destination": "/api/well-known/apple-app-site-association"
+    },
+    {
+      "source": "/.well-known/assetlinks.json",
+      "destination": "/api/well-known/assetlinks"
+    },
+    {
+      "source": "/native/return/:platform(ios|android)",
+      "destination": "/api/native-return"
     }
   ]
 }
