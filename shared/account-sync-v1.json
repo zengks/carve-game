@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "status": "draft for review by web and native; no hosted service exists yet",
+  "status": "agreed by web and native on 2026-12-11; no hosted service exists yet",
   "decisions": "Owner, 2026-12-11: accounts and cross-platform progress before launch; Apple and Google sign-in only; no sign-in below iOS 17.4 (guest play still works); hosted services set up by the owner from a checklist and verified on staging before production.",
   "builds_on": "docs/shared-storage.md and docs/identity-broker.md on codex/expedition-score-sync; carve-mobile contracts/native-broker-v1.md and native-expedition-progress-v1.md.",
   "identity": {
