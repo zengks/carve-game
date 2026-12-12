@@ -40,6 +40,15 @@ CREATE TABLE IF NOT EXISTS carve_shared_v1.native_flow_index (
   id text PRIMARY KEY CHECK(length(id)=43), client_id text NOT NULL, binding_hash text NOT NULL,
   FOREIGN KEY(client_id, binding_hash) REFERENCES carve_shared_v1.native_instances(client_id, binding_hash)
 );
+-- Browser sessions: the cookie carries only a sealed session id.
+CREATE TABLE IF NOT EXISTS carve_shared_v1.web_sessions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  player_id uuid NOT NULL REFERENCES carve_shared_v1.players(id) ON DELETE CASCADE,
+  auth_at timestamptz NOT NULL,
+  expires_at timestamptz NOT NULL,
+  revoked boolean NOT NULL DEFAULT false
+);
+ALTER TABLE carve_shared_v1.web_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE carve_shared_v1.identities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE carve_shared_v1.native_instances ENABLE ROW LEVEL SECURITY;
 ALTER TABLE carve_shared_v1.native_flow_index ENABLE ROW LEVEL SECURITY;
