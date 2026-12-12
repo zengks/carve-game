@@ -72,7 +72,7 @@ passing.
 - [ ] Observe 5–8 unfamiliar players on web and phone; fix what blocks them.
 - [x] Simplify the first screen: the rift prompt, skill and Surge buttons stay
   hidden until the four opening lessons finish (two rewarded catches); camps,
-  caches and the Bellkeeper prompt still show. Native should match.
+  caches and the Bellkeeper prompt still show. Native matches (carve-mobile #77).
 - [ ] Decide Bellkeeper physics: keep its own (gravity 880, wider timing window)
   and signal the change, or adopt Expedition's (a versioned shared change).
 
